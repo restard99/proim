@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { parsePlBusinessUnitWorkbook } from "@/lib/executive/parse-pl-business-unit";
 import { EXECUTIVE_PL_CORPS, type ExecutiveCorpCode } from "@/lib/yerp/executive-corps";
+import { hasMenuAccess } from "@/lib/auth/menu-access";
 
 const MAX_SIZE = 15 * 1024 * 1024;
 const VALID_CORP_CODES = new Set<string>(EXECUTIVE_PL_CORPS.map((c) => c.corpCode));
@@ -162,7 +163,7 @@ async function fetchRows(
 export async function getBusinessUnitBreakdown(corpCode: ExecutiveCorpCode, yearMonth: string): Promise<BusinessUnitPL[]> {
   const supabase = await createClient();
   const self = await getSelf(supabase);
-  if (!self || (self.role !== "admin" && self.team !== "임원실")) return [];
+  if (!self || !(await hasMenuAccess("/executive/pl"))) return [];
 
   const rows = await fetchRows(supabase, self.tenantId, corpCode, [yearMonth]);
   return rows
@@ -183,7 +184,7 @@ export async function getBusinessUnitBreakdown(corpCode: ExecutiveCorpCode, year
 export async function getBusinessUnitBreakdownYtd(corpCode: ExecutiveCorpCode, yearMonth: string): Promise<BusinessUnitPL[]> {
   const supabase = await createClient();
   const self = await getSelf(supabase);
-  if (!self || (self.role !== "admin" && self.team !== "임원실")) return [];
+  if (!self || !(await hasMenuAccess("/executive/pl"))) return [];
 
   const [year, month] = yearMonth.split("-").map(Number);
   const months = Array.from({ length: month }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`);

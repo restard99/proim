@@ -17,11 +17,11 @@ export default async function PendingPage() {
 
   if (!user) redirect("/login");
 
+  // 승인 전 계정은 RLS상 profiles 테이블을 읽을 수 없어서(FIX-019 — 승인 전에 다른 데이터에
+  // 접근하지 못하게 막음), 본인 프로필 4개 항목만 돌려주는 전용 RPC로 조회한다.
   const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name, team, role, status")
-    .eq("id", user.id)
-    .single();
+    .rpc("my_profile")
+    .maybeSingle<{ full_name: string | null; team: string | null; role: string; status: string }>();
 
   if (!profile) redirect("/login");
 

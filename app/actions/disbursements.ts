@@ -10,6 +10,7 @@ import {
   type VendorLedger,
 } from "@/lib/yerp/disbursements";
 import { YERP_CORPS } from "@/lib/yerp/corps";
+import { assertMenuAccess, hasMenuAccess } from "@/lib/auth/menu-access";
 
 export type DisbursementsData = {
   rows: VendorDisbursement[];
@@ -24,6 +25,7 @@ export async function getDisbursementsData(input: {
   endDate: string;
   search?: string;
 }): Promise<DisbursementsData> {
+  await assertMenuAccess("/disbursements");
   const rows = await getDisbursementsByVendor({
     corpCode: input.corpCode,
     startDate: input.startDate,
@@ -44,6 +46,7 @@ export async function getVendorLedgerData(input: {
   startDate: string;
   endDate: string;
 }): Promise<VendorLedger> {
+  await assertMenuAccess("/disbursements");
   return getVendorLedger(input);
 }
 
@@ -60,6 +63,7 @@ export async function exportDisbursementsExcel(input: {
   endDate: string;
   search?: string;
 }): Promise<ExportResult> {
+  if (!(await hasMenuAccess("/disbursements"))) return { ok: false, message: "권한이 없습니다." };
   const vendors = await getDisbursementsByVendor(input);
   if (vendors.length === 0) {
     return { ok: false, message: "내보낼 데이터가 없습니다." };

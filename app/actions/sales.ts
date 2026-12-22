@@ -1,6 +1,7 @@
 "use server";
 
 import ExcelJS from "exceljs";
+import { assertMenuAccess, hasMenuAccess } from "@/lib/auth/menu-access";
 import { getSalesByCustomer, getSalesTotal, getProductSalesByCustomers, type CustomerSales } from "@/lib/yerp/sales";
 import { groupCustomerSales, type GroupedCustomerSales } from "@/lib/yerp/customer-sort";
 
@@ -18,6 +19,7 @@ export async function getSalesPeriodData(input: {
   compareEndDate?: string;
   search?: string;
 }): Promise<SalesPeriodData> {
+  await assertMenuAccess("/sales");
   const [rows, totals, compareTotals] = await Promise.all([
     getSalesByCustomer({ startDate: input.startDate, endDate: input.endDate, search: input.search }),
     getSalesTotal({ startDate: input.startDate, endDate: input.endDate }),
@@ -41,6 +43,7 @@ export async function getProductSalesDetail(input: {
   endDate: string;
   customerCodes: string[];
 }): Promise<Record<string, { itemCode: string; itemName: string; qty: number; amount: number }[]>> {
+  await assertMenuAccess("/sales");
   const rows = await getProductSalesByCustomers({
     startDate: input.startDate,
     endDate: input.endDate,
@@ -77,6 +80,7 @@ export async function exportSalesExcel(input: {
   endDate: string;
   search?: string;
 }): Promise<ExportResult> {
+  if (!(await hasMenuAccess("/sales"))) return { ok: false, message: "권한이 없습니다." };
   const rows = await getSalesByCustomer({ startDate: input.startDate, endDate: input.endDate, search: input.search });
   const groupedRows = groupCustomerSales(rows);
   if (groupedRows.length === 0) {

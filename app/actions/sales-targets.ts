@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { getSalesByCustomer, getSalesTotal } from "@/lib/yerp/sales";
+import { assertMenuAccess } from "@/lib/auth/menu-access";
 
 export type YearlyProgress = {
   year: number;
@@ -11,6 +12,7 @@ export type YearlyProgress = {
 };
 
 export async function getYearlyProgress(year: number): Promise<YearlyProgress> {
+  await assertMenuAccess("/sales");
   const supabase = await createClient();
   const {
     data: { user },

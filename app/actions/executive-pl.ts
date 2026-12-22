@@ -4,6 +4,7 @@ import ExcelJS from "exceljs";
 import { createClient } from "@/lib/supabase/server";
 import { EXECUTIVE_PL_CORPS, type ExecutiveCorpCode } from "@/lib/yerp/executive-corps";
 import { getSystemProfitLoss } from "@/lib/yerp/executive-pl";
+import { hasMenuAccess } from "@/lib/auth/menu-access";
 
 function toYmd(iso: string) {
   return iso.replaceAll("-", "");
@@ -33,10 +34,6 @@ async function getSelf(supabase: Awaited<ReturnType<typeof createClient>>) {
   if (!profile) return null;
 
   return { tenantId: profile.tenant_id as string, team: profile.team as string, role: profile.role as string };
-}
-
-function canView(team: string, role: string) {
-  return role === "admin" || team === "임원실";
 }
 
 export type ConfirmedPL = {
@@ -242,7 +239,7 @@ function monthsFromJanTo(yearMonth: string): string[] {
 export async function getProfitLoss(corpCode: ExecutiveCorpCode, yearMonth: string): Promise<ProfitLossData | null> {
   const supabase = await createClient();
   const self = await getSelf(supabase);
-  if (!self || !canView(self.team, self.role)) return null;
+  if (!self || !(await hasMenuAccess("/executive/pl"))) return null;
 
   const previousMonthKey = shiftMonth(yearMonth, -1);
   const lastYearMonthKey = shiftMonth(yearMonth, -12);

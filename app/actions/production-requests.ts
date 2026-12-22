@@ -9,6 +9,7 @@ import {
   type ProductionRequestTotals,
 } from "@/lib/production-requests/parse";
 import { getMaterialStatusForItems, type ProductMaterialStatus } from "@/lib/yerp/production-materials";
+import { hasMenuAccess } from "@/lib/auth/menu-access";
 
 const BUCKET = "production-requests";
 const MAX_SIZE = 15 * 1024 * 1024;
@@ -213,6 +214,7 @@ export async function getProductionMaterialStatus(
   const supabase = await createClient();
   const self = await getSelf(supabase);
   if (!self) return {};
+  if (!(await hasMenuAccess("/production-requests"))) return {};
 
   const query = items.map((it) => ({ name: it.name, qty: Number(it.count) || 0 }));
   return getMaterialStatusForItems(query);
