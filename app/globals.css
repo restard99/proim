@@ -478,25 +478,39 @@ body {
 .rb-kpis > div {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 1px;
   background: white;
-  padding: 18px 20px;
+  padding: 11px 14px 10px;
   min-width: 0;
   color: var(--color-muted);
-  font-size: 13px;
+  font-size: 12.5px;
 }
 .rb-kpis span {
   font-weight: 700;
 }
 .rb-kpis b {
-  font-size: clamp(21px, 1.85vw, 28px);
+  font-size: 19px;
   line-height: 1.35;
   font-weight: 800;
   color: var(--color-ink);
   letter-spacing: -0.025em;
 }
 .rb-kpis small {
-  font-size: 13px;
+  font-size: 12px;
+}
+/* 자리가 넉넉하면 6칸을 한 줄에 놓는다. 메모장 등으로 본문이 좁아지면 3칸씩 두 줄 */
+.rb-kpis-wrap {
+  container-type: inline-size;
+}
+@container (min-width: 940px) {
+  .rb-kpis {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  /* 10억이 넘는 금액도 한 줄에 들어가게 칸 너비에 맞춘다 */
+  .rb-kpis b {
+    font-size: clamp(15px, 1.55cqi, 19px);
+    white-space: nowrap;
+  }
 }
 .rb-kpis > .on {
   background: var(--color-brine);
@@ -624,7 +638,7 @@ body {
   }
   .rb-kpis b {
     text-align: right;
-    font-size: 20px;
+    font-size: 18px;
   }
   .rb-kpis small {
     grid-column: 1 / -1;

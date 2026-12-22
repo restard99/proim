@@ -214,15 +214,17 @@ export function SeomdeulchaeSalesDashboard({ initial }: { initial: OkposSales })
 
       {error && <p className="text-sm font-semibold text-crimsond">{error}</p>}
 
-      <section className="rb-kpis" aria-label="주요 지표">
-        {kpis.map((k) => (
-          <div key={k.label} className={k.strong ? "on" : undefined}>
-            <span>{k.label}</span>
-            <b className={k.value.startsWith("-") && k.value !== "-" ? "rb-negative" : undefined}>{k.value}</b>
-            <small>{k.desc}</small>
-          </div>
-        ))}
-      </section>
+      <div className="rb-kpis-wrap">
+        <section className="rb-kpis" aria-label="주요 지표">
+          {kpis.map((k) => (
+            <div key={k.label} className={k.strong ? "on" : undefined}>
+              <span>{k.label}</span>
+              <b className={k.value.startsWith("-") && k.value !== "-" ? "rb-negative" : undefined}>{k.value}</b>
+              <small>{k.desc}</small>
+            </div>
+          ))}
+        </section>
+      </div>
 
       <section className="rb-card">
         <ReportTitle title="업장별 과세·면세 매출 [단위: 원]" />
