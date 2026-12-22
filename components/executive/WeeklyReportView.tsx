@@ -148,7 +148,7 @@ export function WeeklyReportView({
           <p className="rb-eyebrow">임원 보고</p>
           <h1>주간업무보고</h1>
         </div>
-        <div className="flex items-center flex-wrap gap-2">
+        <div className="rb-week flex items-center flex-wrap gap-2">
           <button
             type="button"
             disabled={isPending}
@@ -190,15 +190,15 @@ export function WeeklyReportView({
       </header>
 
       <main className="flex-1 overflow-y-auto">
-        <div className="max-w-6xl space-y-5 px-5 py-8 lg:px-8">
+        <div className="max-w-6xl rb-body space-y-5">
           <div className="flex flex-wrap gap-2">
             {PAGE_TABS.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setActivePage(tab.id)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                  activePage === tab.id ? "bg-ink text-white border border-ink" : "bg-white text-muted border border-mist"
+                className={`rounded-md px-3.5 py-2 text-sm font-semibold transition-colors ${
+                  activePage === tab.id ? "bg-crimson text-white border border-crimson" : "bg-white text-muted border border-mist"
                 }`}
               >
                 {tab.label}
@@ -280,7 +280,9 @@ function Table({ title, children }: { title: string; children: React.ReactNode }
   return (
     <div className="rb-card">
       <ReportTitle title={title} />
-      <table className="w-full grid-table text-sm">{children}</table>
+      <div className="overflow-x-auto">
+        <table className="w-full grid-table text-sm">{children}</table>
+      </div>
     </div>
   );
 }
@@ -305,13 +307,13 @@ function Page1({ report }: { report: WeeklyReportData }) {
           {report.page1.corps.map((c) => (
             <tr key={c.corpCode}>
               <td className="text-left font-sans font-medium text-inktext">{c.corpName}</td>
-              <td>{won(c.weekPlan)}</td>
-              <td className="text-brine">{won(c.weekActual)}</td>
+              <td className={(c.weekPlan ?? 0) < 0 ? "text-crimsond" : undefined}>{won(c.weekPlan)}</td>
+              <td className={(c.weekActual ?? 0) < 0 ? "text-crimsond" : "text-brine"}>{won(c.weekActual)}</td>
               <td>{rate(c.weekActual, c.weekPlan)}</td>
-              <td>{won(c.monthPlan)}</td>
-              <td>{won(c.monthActual)}</td>
+              <td className={(c.monthPlan ?? 0) < 0 ? "text-crimsond" : undefined}>{won(c.monthPlan)}</td>
+              <td className={(c.monthActual ?? 0) < 0 ? "text-crimsond" : undefined}>{won(c.monthActual)}</td>
               <td>{rate(c.monthActual, c.monthPlan)}</td>
-              <td>{won(c.lastYearMonthActual)}</td>
+              <td className={(c.lastYearMonthActual ?? 0) < 0 ? "text-crimsond" : undefined}>{won(c.lastYearMonthActual)}</td>
             </tr>
           ))}
         </tbody>
@@ -345,13 +347,13 @@ function CorpWeeklySummaryTable({ corp }: { corp: WeeklyReportPage1Corp }) {
       </thead>
       <tbody className="text-center">
         <tr>
-          <td>{won(corp.weekPlan)}</td>
-          <td className="text-brine">{won(corp.weekActual)}</td>
+          <td className={(corp.weekPlan ?? 0) < 0 ? "text-crimsond" : undefined}>{won(corp.weekPlan)}</td>
+          <td className={(corp.weekActual ?? 0) < 0 ? "text-crimsond" : "text-brine"}>{won(corp.weekActual)}</td>
           <td>{rate(corp.weekActual, corp.weekPlan)}</td>
-          <td>{won(corp.monthPlan)}</td>
-          <td>{won(corp.monthActual)}</td>
+          <td className={(corp.monthPlan ?? 0) < 0 ? "text-crimsond" : undefined}>{won(corp.monthPlan)}</td>
+          <td className={(corp.monthActual ?? 0) < 0 ? "text-crimsond" : undefined}>{won(corp.monthActual)}</td>
           <td>{rate(corp.monthActual, corp.monthPlan)}</td>
-          <td>{won(corp.lastYearMonthActual)}</td>
+          <td className={(corp.lastYearMonthActual ?? 0) < 0 ? "text-crimsond" : undefined}>{won(corp.lastYearMonthActual)}</td>
           <td>{rate(corp.monthActual, corp.lastYearMonthActual)}</td>
         </tr>
       </tbody>
@@ -373,18 +375,18 @@ function CustomerTable({ customers, total }: { customers: WeeklyReportData["page
         {top.map((c) => (
           <tr key={c.customerCode}>
             <td className="text-left font-sans">{c.customerName}</td>
-            <td>{won(c.amount)}</td>
+            <td className={(c.amount ?? 0) < 0 ? "text-crimsond" : undefined}>{won(c.amount)}</td>
           </tr>
         ))}
         {restTotal > 0 && (
           <tr>
             <td className="text-left font-sans">기타</td>
-            <td>{won(restTotal)}</td>
+            <td className={(restTotal ?? 0) < 0 ? "text-crimsond" : undefined}>{won(restTotal)}</td>
           </tr>
         )}
         <tr className="total-row">
           <td className="text-left font-sans">합계</td>
-          <td>{won(total)}</td>
+          <td className={(total ?? 0) < 0 ? "text-crimsond" : undefined}>{won(total)}</td>
         </tr>
       </tbody>
     </Table>
@@ -420,12 +422,12 @@ function SalesBreakdownTable({ breakdown }: { breakdown: YeomjeonSalesBreakdownS
         {breakdown.rows.map((r) => (
           <tr key={r.channel} className={r.channel === "합계" ? "total-row" : undefined}>
             <td className="text-left font-sans">{r.channel}</td>
-            <td>{kg(r.weekQty)}</td>
-            <td>{won(r.weekAmount)}</td>
-            <td>{won(r.weekUnitPrice)}</td>
-            <td>{kg(r.monthQty)}</td>
-            <td>{won(r.monthAmount)}</td>
-            <td>{won(r.monthUnitPrice)}</td>
+            <td className={(r.weekQty ?? 0) < 0 ? "text-crimsond" : undefined}>{kg(r.weekQty)}</td>
+            <td className={(r.weekAmount ?? 0) < 0 ? "text-crimsond" : undefined}>{won(r.weekAmount)}</td>
+            <td className={(r.weekUnitPrice ?? 0) < 0 ? "text-crimsond" : undefined}>{won(r.weekUnitPrice)}</td>
+            <td className={(r.monthQty ?? 0) < 0 ? "text-crimsond" : undefined}>{kg(r.monthQty)}</td>
+            <td className={(r.monthAmount ?? 0) < 0 ? "text-crimsond" : undefined}>{won(r.monthAmount)}</td>
+            <td className={(r.monthUnitPrice ?? 0) < 0 ? "text-crimsond" : undefined}>{won(r.monthUnitPrice)}</td>
           </tr>
         ))}
       </tbody>
@@ -500,14 +502,14 @@ function Page3({ production }: { production: YeomjeonProductionSnapshot | null }
           {production.monthRows.map((m) => (
             <tr key={m.monthLabel} className={m.monthLabel === "합계" ? "total-row" : undefined}>
               <td className="text-left font-sans">{m.monthLabel}</td>
-              <td>{won(m.plan)}</td>
-              <td>{won(m.actual)}</td>
-              <td>{pct(m.achievementRate)}</td>
-              <td>{won(m.lastYearActual)}</td>
-              <td>{pct(m.vsLastYearRate)}</td>
-              <td>{won(m.ytdThisYear)}</td>
-              <td>{won(m.ytdLastYear)}</td>
-              <td>{pct(m.ytdRate)}</td>
+              <td className={(m.plan ?? 0) < 0 ? "text-crimsond" : undefined}>{won(m.plan)}</td>
+              <td className={(m.actual ?? 0) < 0 ? "text-crimsond" : undefined}>{won(m.actual)}</td>
+              <td className={(m.achievementRate ?? 0) < 0 ? "text-crimsond" : undefined}>{pct(m.achievementRate)}</td>
+              <td className={(m.lastYearActual ?? 0) < 0 ? "text-crimsond" : undefined}>{won(m.lastYearActual)}</td>
+              <td className={(m.vsLastYearRate ?? 0) < 0 ? "text-crimsond" : undefined}>{pct(m.vsLastYearRate)}</td>
+              <td className={(m.ytdThisYear ?? 0) < 0 ? "text-crimsond" : undefined}>{won(m.ytdThisYear)}</td>
+              <td className={(m.ytdLastYear ?? 0) < 0 ? "text-crimsond" : undefined}>{won(m.ytdLastYear)}</td>
+              <td className={(m.ytdRate ?? 0) < 0 ? "text-crimsond" : undefined}>{pct(m.ytdRate)}</td>
             </tr>
           ))}
         </tbody>
@@ -528,9 +530,9 @@ function Page3({ production }: { production: YeomjeonProductionSnapshot | null }
         <tbody className="text-center">
           <tr>
             <td className="text-left font-sans">계획</td>
-            <td>{won(production.fieldWeeklyPlan)}</td>
-            <td>{won(production.fieldMonthlyPlan)}</td>
-            <td>{won(production.fieldAnnualPlan)}</td>
+            <td className={(production.fieldWeeklyPlan ?? 0) < 0 ? "text-crimsond" : undefined}>{won(production.fieldWeeklyPlan)}</td>
+            <td className={(production.fieldMonthlyPlan ?? 0) < 0 ? "text-crimsond" : undefined}>{won(production.fieldMonthlyPlan)}</td>
+            <td className={(production.fieldAnnualPlan ?? 0) < 0 ? "text-crimsond" : undefined}>{won(production.fieldAnnualPlan)}</td>
             <td>-</td>
             <td>-</td>
             <td>-</td>
@@ -538,12 +540,12 @@ function Page3({ production }: { production: YeomjeonProductionSnapshot | null }
           {production.fieldRows.map((f) => (
             <tr key={f.field} className={f.field === "합계" ? "total-row" : undefined}>
               <td className="text-left font-sans">{f.field}</td>
-              <td>{won(f.weeklyActual)}</td>
-              <td>{won(f.monthlyActual)}</td>
-              <td>{won(f.annualActual)}</td>
-              <td>{pct(f.annualRatio)}</td>
-              <td>{won(f.lastYearYtd)}</td>
-              <td>{pct(f.vsLastYearRate)}</td>
+              <td className={(f.weeklyActual ?? 0) < 0 ? "text-crimsond" : undefined}>{won(f.weeklyActual)}</td>
+              <td className={(f.monthlyActual ?? 0) < 0 ? "text-crimsond" : undefined}>{won(f.monthlyActual)}</td>
+              <td className={(f.annualActual ?? 0) < 0 ? "text-crimsond" : undefined}>{won(f.annualActual)}</td>
+              <td className={(f.annualRatio ?? 0) < 0 ? "text-crimsond" : undefined}>{pct(f.annualRatio)}</td>
+              <td className={(f.lastYearYtd ?? 0) < 0 ? "text-crimsond" : undefined}>{won(f.lastYearYtd)}</td>
+              <td className={(f.vsLastYearRate ?? 0) < 0 ? "text-crimsond" : undefined}>{pct(f.vsLastYearRate)}</td>
             </tr>
           ))}
         </tbody>
@@ -569,11 +571,11 @@ function Page4({ report }: { report: WeeklyReportData }) {
         {report.page4.map((p) => (
           <tr key={p.category}>
             <td className="text-left font-sans font-medium text-inktext">{p.category}</td>
-            <td>{kg(p.weekPlan)}</td>
-            <td className="text-brine">{kg(p.weekActual)}</td>
+            <td className={(p.weekPlan ?? 0) < 0 ? "text-crimsond" : undefined}>{kg(p.weekPlan)}</td>
+            <td className={(p.weekActual ?? 0) < 0 ? "text-crimsond" : "text-brine"}>{kg(p.weekActual)}</td>
             <td>{rate(p.weekActual, p.weekPlan)}</td>
-            <td>{kg(p.monthActual)}</td>
-            <td>{kg(p.lastYearMonthActual)}</td>
+            <td className={(p.monthActual ?? 0) < 0 ? "text-crimsond" : undefined}>{kg(p.monthActual)}</td>
+            <td className={(p.lastYearMonthActual ?? 0) < 0 ? "text-crimsond" : undefined}>{kg(p.lastYearMonthActual)}</td>
           </tr>
         ))}
         <tr className="total-row">
@@ -616,10 +618,10 @@ function TopProductsTable({ products }: { products: TopSellingProduct[] }) {
           products.map((p) => (
             <tr key={p.productCode}>
               <td className="text-left font-sans">{p.productName}</td>
-              <td>{kg(p.weekQty)}</td>
-              <td>{won(p.weekAmount)}</td>
-              <td>{kg(p.monthQty)}</td>
-              <td>{won(p.monthAmount)}</td>
+              <td className={(p.weekQty ?? 0) < 0 ? "text-crimsond" : undefined}>{kg(p.weekQty)}</td>
+              <td className={(p.weekAmount ?? 0) < 0 ? "text-crimsond" : undefined}>{won(p.weekAmount)}</td>
+              <td className={(p.monthQty ?? 0) < 0 ? "text-crimsond" : undefined}>{kg(p.monthQty)}</td>
+              <td className={(p.monthAmount ?? 0) < 0 ? "text-crimsond" : undefined}>{won(p.monthAmount)}</td>
             </tr>
           ))
         )}
@@ -661,11 +663,11 @@ function Page6({ report }: { report: WeeklyReportData }) {
           {report.page6.units.map((u) => (
             <tr key={u.businessUnit} className={u.businessUnit === "전체" ? "total-row" : undefined}>
               <td className="text-left font-sans">{u.businessUnit === "전체" ? "합계" : u.businessUnit}</td>
-              <td>{won(u.weekPlan)}</td>
-              <td>{won(u.weekActual)}</td>
+              <td className={(u.weekPlan ?? 0) < 0 ? "text-crimsond" : undefined}>{won(u.weekPlan)}</td>
+              <td className={(u.weekActual ?? 0) < 0 ? "text-crimsond" : undefined}>{won(u.weekActual)}</td>
               <td>{u.weekActual === null ? "-" : rate(u.weekActual, u.weekPlan)}</td>
-              <td>{won(u.monthPlan)}</td>
-              <td>{won(u.monthActual)}</td>
+              <td className={(u.monthPlan ?? 0) < 0 ? "text-crimsond" : undefined}>{won(u.monthPlan)}</td>
+              <td className={(u.monthActual ?? 0) < 0 ? "text-crimsond" : undefined}>{won(u.monthActual)}</td>
               <td>{u.monthActual === null ? "-" : rate(u.monthActual, u.monthPlan)}</td>
             </tr>
           ))}
@@ -778,7 +780,7 @@ function RangePage1({ report }: { report: RangeActualsReport }) {
         {report.page1.map((c) => (
           <tr key={c.corpCode}>
             <td className="text-left font-sans font-medium text-inktext">{c.corpName}</td>
-            <td className="text-brine">{won(c.actual)}</td>
+            <td className={(c.actual ?? 0) < 0 ? "text-crimsond" : "text-brine"}>{won(c.actual)}</td>
           </tr>
         ))}
       </tbody>
@@ -804,7 +806,7 @@ function RangePage3({ report }: { report: RangeActualsReport }) {
         <tbody className="text-center">
           <tr>
             <td className="text-left font-sans font-medium text-inktext">태평염전</td>
-            <td>{won(report.page3.actual)}</td>
+            <td className={(report.page3.actual ?? 0) < 0 ? "text-crimsond" : undefined}>{won(report.page3.actual)}</td>
           </tr>
         </tbody>
       </Table>
@@ -825,7 +827,7 @@ function RangePage4({ report }: { report: RangeActualsReport }) {
         {report.page4.map((p) => (
           <tr key={p.category}>
             <td className="text-left font-sans font-medium text-inktext">{p.category}</td>
-            <td className="text-brine">{kg(p.actual)}</td>
+            <td className={(p.actual ?? 0) < 0 ? "text-crimsond" : "text-brine"}>{kg(p.actual)}</td>
           </tr>
         ))}
         <tr className="total-row">
@@ -858,8 +860,8 @@ function RangeTopProductsTable({ products }: { products: RangeTopProduct[] }) {
           products.map((p) => (
             <tr key={p.productCode}>
               <td className="text-left font-sans">{p.productName}</td>
-              <td>{kg(p.qty)}</td>
-              <td>{won(p.amount)}</td>
+              <td className={(p.qty ?? 0) < 0 ? "text-crimsond" : undefined}>{kg(p.qty)}</td>
+              <td className={(p.amount ?? 0) < 0 ? "text-crimsond" : undefined}>{won(p.amount)}</td>
             </tr>
           ))
         )}
@@ -896,7 +898,7 @@ function RangePage6({ report }: { report: RangeActualsReport }) {
           {report.page6.units.map((u) => (
             <tr key={u.businessUnit} className={u.businessUnit === "전체" ? "total-row" : undefined}>
               <td className="text-left font-sans">{u.businessUnit === "전체" ? "합계" : u.businessUnit}</td>
-              <td>{won(u.actual)}</td>
+              <td className={(u.actual ?? 0) < 0 ? "text-crimsond" : undefined}>{won(u.actual)}</td>
             </tr>
           ))}
         </tbody>

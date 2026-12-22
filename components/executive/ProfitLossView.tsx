@@ -121,16 +121,16 @@ export function ProfitLossView({
       </header>
 
       <main className="flex-1 overflow-y-auto">
-        <div className="max-w-6xl space-y-5 px-5 py-8 lg:px-8">
+        <div className="max-w-6xl rb-body space-y-5">
           <div className="flex items-center justify-between flex-wrap gap-3 print:hidden">
-            <div className="flex gap-5 border-b border-mist">
+            <div className="flex flex-wrap gap-5 border-b border-mist">
               {EXECUTIVE_PL_CORPS.map((c) => (
                 <button
                   key={c.corpCode}
                   type="button"
                   onClick={() => reload(c.corpCode, yearMonth)}
                   className={`px-1 pb-2 text-sm ${
-                    corpCode === c.corpCode ? "border-b-2 border-brine font-bold text-brine" : "text-muted"
+                    corpCode === c.corpCode ? "border-b-2 border-crimson font-bold text-crimson" : "text-muted"
                   }`}
                 >
                   {c.corpName}
@@ -158,33 +158,35 @@ export function ProfitLossView({
             <>
               <div className="rb-card">
                 <ReportTitle title={`■ ${yearMonth} 당월 손익 — 전산(Y-ERP 자동집계) vs 손익추정 [단위: 원]`} />
-                <table className="w-full grid-table text-sm">
-                  <thead>
-                    <tr>
-                      <th className="text-left">구분</th>
-                      <th>전산</th>
-                      <th>손익추정</th>
-                      <th>차이</th>
-                    </tr>
-                  </thead>
-                  <tbody className="text-center">
-                    <PLRow label="매출" system={data.current.systemRevenue} confirmed={data.current.confirmed?.revenue ?? null} />
-                    <PLRow label="매출원가" system={null} confirmed={data.current.confirmed?.cogs ?? null} />
-                    <PLRow label="판관비" system={data.current.systemSga} confirmed={data.current.confirmed?.sga ?? null} />
-                    <PLRow
-                      label="영업이익"
-                      system={data.current.systemRevenue - data.current.systemSga}
-                      confirmed={
-                        data.current.confirmed && data.current.confirmed.revenue !== null
-                          ? (data.current.confirmed.revenue ?? 0) -
-                            (data.current.confirmed.cogs ?? 0) -
-                            (data.current.confirmed.sga ?? 0)
-                          : null
-                      }
-                      isTotal
-                    />
-                  </tbody>
-                </table>
+                <div className="overflow-x-auto">
+                  <table className="w-full grid-table text-sm">
+                    <thead>
+                      <tr>
+                        <th className="text-left">구분</th>
+                        <th>전산</th>
+                        <th>손익추정</th>
+                        <th>차이</th>
+                      </tr>
+                    </thead>
+                    <tbody className="text-center">
+                      <PLRow label="매출" system={data.current.systemRevenue} confirmed={data.current.confirmed?.revenue ?? null} />
+                      <PLRow label="매출원가" system={null} confirmed={data.current.confirmed?.cogs ?? null} />
+                      <PLRow label="판관비" system={data.current.systemSga} confirmed={data.current.confirmed?.sga ?? null} />
+                      <PLRow
+                        label="영업이익"
+                        system={data.current.systemRevenue - data.current.systemSga}
+                        confirmed={
+                          data.current.confirmed && data.current.confirmed.revenue !== null
+                            ? (data.current.confirmed.revenue ?? 0) -
+                              (data.current.confirmed.cogs ?? 0) -
+                              (data.current.confirmed.sga ?? 0)
+                            : null
+                        }
+                        isTotal
+                      />
+                    </tbody>
+                  </table>
+                </div>
                 <p className="rb-note">
                   ※ 전산 매출원가는 Y-ERP 일반전표에 기록되지 않아 계산할 수 없습니다. 손익추정 자료가 업로드되지
                   않은 항목은 &ldquo;미입력&rdquo;으로 표시됩니다.
@@ -193,45 +195,47 @@ export function ProfitLossView({
 
               <div className="rb-card">
                 <ReportTitle title="■ 당월 손익 (전월·전년동월 대비, 확정 우선 값) [단위: 원]" />
-                <table className="w-full grid-table text-sm">
-                  <thead>
-                    <tr>
-                      <th className="text-left">구분</th>
-                      <th>{data.previousMonth.yearMonth}</th>
-                      <th>{yearMonth} (당월)</th>
-                      <th>전월대비</th>
-                      <th>{data.lastYearSameMonth.yearMonth}</th>
-                      <th>전년동월대비</th>
-                    </tr>
-                  </thead>
-                  <tbody className="text-center">
-                    <TrendRow
-                      label="매출"
-                      current={data.trend.current.revenue}
-                      prevMonth={data.trend.previousMonth.revenue}
-                      lastYear={data.trend.lastYearSameMonth.revenue}
-                    />
-                    <TrendRow
-                      label="매출원가"
-                      current={data.trend.current.cogs}
-                      prevMonth={data.trend.previousMonth.cogs}
-                      lastYear={data.trend.lastYearSameMonth.cogs}
-                    />
-                    <TrendRow
-                      label="판관비"
-                      current={data.trend.current.sga}
-                      prevMonth={data.trend.previousMonth.sga}
-                      lastYear={data.trend.lastYearSameMonth.sga}
-                    />
-                    <TrendRow
-                      label="영업이익"
-                      current={data.trend.current.operatingProfit}
-                      prevMonth={data.trend.previousMonth.operatingProfit}
-                      lastYear={data.trend.lastYearSameMonth.operatingProfit}
-                      isTotal
-                    />
-                  </tbody>
-                </table>
+                <div className="overflow-x-auto">
+                  <table className="w-full grid-table text-sm">
+                    <thead>
+                      <tr>
+                        <th className="text-left">구분</th>
+                        <th>{data.previousMonth.yearMonth}</th>
+                        <th>{yearMonth} (당월)</th>
+                        <th>전월대비</th>
+                        <th>{data.lastYearSameMonth.yearMonth}</th>
+                        <th>전년동월대비</th>
+                      </tr>
+                    </thead>
+                    <tbody className="text-center">
+                      <TrendRow
+                        label="매출"
+                        current={data.trend.current.revenue}
+                        prevMonth={data.trend.previousMonth.revenue}
+                        lastYear={data.trend.lastYearSameMonth.revenue}
+                      />
+                      <TrendRow
+                        label="매출원가"
+                        current={data.trend.current.cogs}
+                        prevMonth={data.trend.previousMonth.cogs}
+                        lastYear={data.trend.lastYearSameMonth.cogs}
+                      />
+                      <TrendRow
+                        label="판관비"
+                        current={data.trend.current.sga}
+                        prevMonth={data.trend.previousMonth.sga}
+                        lastYear={data.trend.lastYearSameMonth.sga}
+                      />
+                      <TrendRow
+                        label="영업이익"
+                        current={data.trend.current.operatingProfit}
+                        prevMonth={data.trend.previousMonth.operatingProfit}
+                        lastYear={data.trend.lastYearSameMonth.operatingProfit}
+                        isTotal
+                      />
+                    </tbody>
+                  </table>
+                </div>
                 {(data.trend.current.isEstimate || data.trend.previousMonth.isEstimate || data.trend.lastYearSameMonth.isEstimate) && (
                   <p className="rb-note">
                     ※ 확정 자료가 없는 달은 전산 매출/판관비만으로 잠정 계산한 값입니다 (매출원가 0으로 취급).
@@ -241,51 +245,53 @@ export function ProfitLossView({
 
               <div className="rb-card">
                 <ReportTitle title="■ 월 누적(YTD) 손익 — 전산 vs 손익추정, 전년 대비 [단위: 원]" />
-                <table className="w-full grid-table text-sm">
-                  <thead>
-                    <tr>
-                      <th className="text-left">구분</th>
-                      <th>{yearMonth.slice(0, 4)}년 전산 누계</th>
-                      <th>
-                        {yearMonth.slice(0, 4)}년 손익추정 누계
-                        {data.ytd.confirmedOnly && data.ytd.confirmedOnly.monthsWithConfirmed < data.ytd.confirmedOnly.totalMonths && (
-                          <span className="block font-normal text-[11px] text-muted">
-                            {data.ytd.confirmedOnly.monthsWithConfirmed}/{data.ytd.confirmedOnly.totalMonths}개월분
-                          </span>
-                        )}
-                      </th>
-                      <th>{data.lastYearSameMonth.yearMonth.slice(0, 4)}년 전산 누계</th>
-                      <th>전년대비(전산)</th>
-                    </tr>
-                  </thead>
-                  <tbody className="text-center">
-                    <YtdRow
-                      label="매출"
-                      current={data.ytd.systemOnly.revenue}
-                      confirmed={data.ytd.confirmedOnly?.revenue ?? null}
-                      lastYear={data.lastYearYtd.systemOnly.revenue}
-                    />
-                    <YtdRow
-                      label="매출원가"
-                      current={null}
-                      confirmed={data.ytd.confirmedOnly?.cogs ?? null}
-                      lastYear={null}
-                    />
-                    <YtdRow
-                      label="판관비"
-                      current={data.ytd.systemOnly.sga}
-                      confirmed={data.ytd.confirmedOnly?.sga ?? null}
-                      lastYear={data.lastYearYtd.systemOnly.sga}
-                    />
-                    <YtdRow
-                      label="영업이익"
-                      current={data.ytd.systemOnly.operatingProfit}
-                      confirmed={data.ytd.confirmedOnly?.operatingProfit ?? null}
-                      lastYear={data.lastYearYtd.systemOnly.operatingProfit}
-                      isTotal
-                    />
-                  </tbody>
-                </table>
+                <div className="overflow-x-auto">
+                  <table className="w-full grid-table text-sm">
+                    <thead>
+                      <tr>
+                        <th className="text-left">구분</th>
+                        <th>{yearMonth.slice(0, 4)}년 전산 누계</th>
+                        <th>
+                          {yearMonth.slice(0, 4)}년 손익추정 누계
+                          {data.ytd.confirmedOnly && data.ytd.confirmedOnly.monthsWithConfirmed < data.ytd.confirmedOnly.totalMonths && (
+                            <span className="block font-normal text-[11px] text-muted">
+                              {data.ytd.confirmedOnly.monthsWithConfirmed}/{data.ytd.confirmedOnly.totalMonths}개월분
+                            </span>
+                          )}
+                        </th>
+                        <th>{data.lastYearSameMonth.yearMonth.slice(0, 4)}년 전산 누계</th>
+                        <th>전년대비(전산)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="text-center">
+                      <YtdRow
+                        label="매출"
+                        current={data.ytd.systemOnly.revenue}
+                        confirmed={data.ytd.confirmedOnly?.revenue ?? null}
+                        lastYear={data.lastYearYtd.systemOnly.revenue}
+                      />
+                      <YtdRow
+                        label="매출원가"
+                        current={null}
+                        confirmed={data.ytd.confirmedOnly?.cogs ?? null}
+                        lastYear={null}
+                      />
+                      <YtdRow
+                        label="판관비"
+                        current={data.ytd.systemOnly.sga}
+                        confirmed={data.ytd.confirmedOnly?.sga ?? null}
+                        lastYear={data.lastYearYtd.systemOnly.sga}
+                      />
+                      <YtdRow
+                        label="영업이익"
+                        current={data.ytd.systemOnly.operatingProfit}
+                        confirmed={data.ytd.confirmedOnly?.operatingProfit ?? null}
+                        lastYear={data.lastYearYtd.systemOnly.operatingProfit}
+                        isTotal
+                      />
+                    </tbody>
+                  </table>
+                </div>
                 <p className="rb-note">
                   ※ &ldquo;전산 누계&rdquo;는 Y-ERP 자동집계만 더한 값(매출원가는 계산 불가)이고, &ldquo;손익추정 누계&rdquo;는 관리자가 업로드한 손익추정 자료가 있는 달만 합산한 값입니다. 서로 다른 두 출처를 나란히 보여드리는 것으로, 하나로 섞은 값이 아닙니다.
                 </p>
@@ -323,8 +329,8 @@ function PLRow({
   return (
     <tr className={isTotal ? "total-row" : undefined}>
       <td className="text-left font-sans font-medium text-inktext">{label}</td>
-      <td>{won(system)}</td>
-      <td>{won(confirmed)}</td>
+      <td className={(system ?? 0) < 0 ? "text-crimsond" : undefined}>{won(system)}</td>
+      <td className={(confirmed ?? 0) < 0 ? "text-crimsond" : undefined}>{won(confirmed)}</td>
       <td className={diff !== null && diff < 0 ? "text-crimsond" : diff !== null && diff > 0 ? "text-brine" : undefined}>
         {diffText(diff)}
       </td>
@@ -348,10 +354,10 @@ function TrendRow({
   return (
     <tr className={isTotal ? "total-row" : undefined}>
       <td className="text-left font-sans font-medium text-inktext">{label}</td>
-      <td>{won(prevMonth)}</td>
-      <td>{won(current)}</td>
+      <td className={(prevMonth ?? 0) < 0 ? "text-crimsond" : undefined}>{won(prevMonth)}</td>
+      <td className={(current ?? 0) < 0 ? "text-crimsond" : undefined}>{won(current)}</td>
       <td className={current < prevMonth ? "text-crimsond" : "text-brine"}>{pctText(current, prevMonth)}</td>
-      <td>{won(lastYear)}</td>
+      <td className={(lastYear ?? 0) < 0 ? "text-crimsond" : undefined}>{won(lastYear)}</td>
       <td className={current < lastYear ? "text-crimsond" : "text-brine"}>{pctText(current, lastYear)}</td>
     </tr>
   );
@@ -374,9 +380,9 @@ function YtdRow({
   return (
     <tr className={isTotal ? "total-row" : undefined}>
       <td className="text-left font-sans font-medium text-inktext">{label}</td>
-      <td>{won(current)}</td>
-      <td>{won(confirmed)}</td>
-      <td>{won(lastYear)}</td>
+      <td className={(current ?? 0) < 0 ? "text-crimsond" : undefined}>{won(current)}</td>
+      <td className={(confirmed ?? 0) < 0 ? "text-crimsond" : undefined}>{won(confirmed)}</td>
+      <td className={(lastYear ?? 0) < 0 ? "text-crimsond" : undefined}>{won(lastYear)}</td>
       <td className={hasComparison && current < lastYear ? "text-crimsond" : hasComparison ? "text-brine" : undefined}>
         {hasComparison ? pctText(current, lastYear) : "-"}
       </td>
