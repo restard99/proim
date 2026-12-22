@@ -2,7 +2,13 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { EXECUTIVE_CORPS, type ExecutiveCorpCode } from "@/lib/yerp/executive-corps";
-import { getSalesTotalByCorp, getSalesByCustomer, type CorpSalesTotal, type ExecutiveCustomerSales } from "@/lib/yerp/executive-sales";
+import {
+  getSalesTotalByCorp,
+  getSalesByCustomer,
+  getSogeumShipmentSalesByCustomer,
+  type CorpSalesTotal,
+  type ExecutiveCustomerSales,
+} from "@/lib/yerp/executive-sales";
 import { getTaepyeongSogeumProduction } from "@/lib/yerp/executive-production";
 import { OKPOS_MUSEUM_UNIT, getOkposNetByUnit, getOkposProductTotals } from "@/lib/yerp/okpos-sales";
 import { hasMenuAccess } from "@/lib/auth/menu-access";
@@ -156,15 +162,20 @@ async function sumTaepyeongYeomjeonDailySales(
 // 1페이지 법인별 매출. 섬들채(0360)와 박물관(0440)은 Y-ERP에 월말에 한꺼번에 입력돼 진행 중인
 // 달의 주간·월 실적이 0으로 나오므로, 매일 들어오는 매출 DB(OKPOS_DB) 값을 쓴다(FEAT-028).
 // 전년동월·기간 실적도 같은 기준으로 비교되도록 같은 자료를 쓰고, 자료가 없는 기간만 Y-ERP 값을 쓴다.
+// 태평소금(0460)도 전표가 월말에 만들어져 Y-ERP 출고 자료를 쓴다(FEAT-029).
 async function getCorpSalesTotals(startDate: string, endDate: string): Promise<CorpSalesTotal[]> {
-  const [totals, units] = await Promise.all([
+  const [totals, units, shipments] = await Promise.all([
     getSalesTotalByCorp({ corpCodes: EXECUTIVE_CORPS.map((c) => c.corpCode), startDate, endDate }),
     getOkposNetByUnit(startDate, endDate),
+    getSogeumShipmentSalesByCustomer({ startDate, endDate }),
   ]);
-  if (units.size === 0) return totals;
   const museum = units.get(OKPOS_MUSEUM_UNIT) ?? 0;
   const seomdeulchae = [...units.values()].reduce((s, v) => s + v, 0) - museum;
-  return totals.map((t) => (t.corpCode === "0360" ? { ...t, total: seomdeulchae } : t.corpCode === "0440" ? { ...t, total: museum } : t));
+  const replaced = new Map<string, number>([
+    ...(units.size > 0 ? ([["0360", seomdeulchae], ["0440", museum]] as const) : []),
+    ...(shipments.length > 0 ? ([["0460", shipments.reduce((s, r) => s + r.amount, 0)]] as const) : []),
+  ]);
+  return totals.map((t) => ({ ...t, total: replaced.get(t.corpCode) ?? t.total }));
 }
 
 export type TopSellingProduct = {
@@ -363,7 +374,7 @@ export async function getWeeklyReport(weekStartDate: string): Promise<WeeklyRepo
     getCorpSalesTotals(monthToDateStart, monthToDateEnd),
     getCorpSalesTotals(lastYearMonthStartYmd, lastYearMonthEndYmd),
     getSalesByCustomer({ corpCode: "0400", startDate: weekStartYmd, endDate: weekEndYmd }),
-    getSalesByCustomer({ corpCode: "0460", startDate: weekStartYmd, endDate: weekEndYmd }),
+    getSogeumShipmentSalesByCustomer({ startDate: weekStartYmd, endDate: weekEndYmd }),
     loadSeomdeulchaeUnitReport(supabase, self.tenantId, weekStartDate, weekEndDate, month.start),
     getTopSellingProducts(weekStartDate, weekEndDate, month.start),
     getTaepyeongSogeumProduction({ startDate: weekStartYmd, endDate: weekEndYmd }),
@@ -375,7 +386,7 @@ export async function getWeeklyReport(weekStartDate: string): Promise<WeeklyRepo
 
   const [page2Month, page5Month] = await Promise.all([
     getSalesByCustomer({ corpCode: "0400", startDate: monthToDateStart, endDate: monthToDateEnd }),
-    getSalesByCustomer({ corpCode: "0460", startDate: monthToDateStart, endDate: monthToDateEnd }),
+    getSogeumShipmentSalesByCustomer({ startDate: monthToDateStart, endDate: monthToDateEnd }),
   ]);
 
   const sum = (rows: { amount: number }[]) => rows.reduce((s, r) => s + r.amount, 0);
@@ -493,7 +504,7 @@ export async function getRangeActualsReport(rangeStart: string, rangeEnd: string
     await Promise.all([
       getCorpSalesTotals(startYmd, endYmd),
       getSalesByCustomer({ corpCode: "0400", startDate: startYmd, endDate: endYmd }),
-      getSalesByCustomer({ corpCode: "0460", startDate: startYmd, endDate: endYmd }),
+      getSogeumShipmentSalesByCustomer({ startDate: startYmd, endDate: endYmd }),
       getTaepyeongSogeumProduction({ startDate: startYmd, endDate: endYmd }),
       sumSaltfieldDailyTotal(supabase, self.tenantId, rangeStart, rangeEnd),
       getOkposNetByUnit(startYmd, endYmd),
