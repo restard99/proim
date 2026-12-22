@@ -25,7 +25,12 @@ export default async function BoardWritePage({
       <h1 className="gw-page-title">{post ? "글 수정" : "글쓰기"}</h1>
       <BoardEditor
         key={post?.id ?? "new"}
-        boards={(post ? [post.board] : writable).map((k) => ({ key: k, label: k === "team" ? `${post?.team ?? viewer.team} 게시판` : BOARDS[k].label }))}
+        userId={viewer.id}
+        boards={(post ? [post.board] : writable).map((k) => ({
+          key: k,
+          label: k === "team" ? `${post?.team ?? viewer.team} 게시판` : BOARDS[k].label,
+          group: k === "team" ? "부서게시판" : "전사게시판",
+        }))}
         initialBoard={initialBoard}
         canPin={canPin(viewer.role)}
         post={post && { id: post.id, title: post.title, content: post.content, pinned: post.pinned, files: post.files }}

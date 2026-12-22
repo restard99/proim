@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { MAX_FILE_SIZE, MAX_FILES, isBoardKey, type BoardKey } from "@/lib/board/boards";
+import { INLINE_IMAGE_NAME, inlineImagePaths } from "@/lib/board/images";
 
 const BUCKET = "board-attachments";
 
@@ -42,7 +43,7 @@ export async function savePost(input: {
   if (!isBoardKey(input.board)) return { ok: false, message: "게시판을 선택하세요." };
   if (!title) return { ok: false, message: "제목을 입력하세요." };
   if (title.length > 200) return { ok: false, message: "제목은 200자 이하로 입력하세요." };
-  if (!input.content.replace(/<[^>]*>|&nbsp;|\s/g, "") && !input.content.includes("<table")) return { ok: false, message: "내용을 입력하세요." };
+  if (!input.content.replace(/<[^>]*>|&nbsp;|\s/g, "") && !/<table|<img|<hr/.test(input.content)) return { ok: false, message: "내용을 입력하세요." };
   if (input.content.length > 300000) return { ok: false, message: "내용이 너무 깁니다. 파일로 첨부해 주세요." };
   if (input.newFiles.length > MAX_FILES) return { ok: false, message: `첨부파일은 ${MAX_FILES}개까지 가능합니다.` };
 
@@ -75,6 +76,8 @@ export async function savePost(input: {
     if (fileError) problems.push("첨부파일 등록");
   }
 
+  if (!(await syncInlineImages(supabase, data.id, input.content))) problems.push("본문 사진 등록");
+
   revalidatePath("/board", "layout");
   revalidatePath("/");
   return {
@@ -82,6 +85,30 @@ export async function savePost(input: {
     id: data.id,
     warning: problems.length > 0 ? `글은 저장됐지만 ${problems.join(", ")}에 실패했습니다. 글을 수정해 다시 시도해 주세요.` : undefined,
   };
+}
+
+// 본문 사진도 첨부로 등록해야 다른 직원이 볼 수 있다(저장소 조회 정책 기준). 본문에서 뺀 사진은 지운다.
+async function syncInlineImages(supabase: Awaited<ReturnType<typeof createClient>>, postId: string, content: string): Promise<boolean> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const used = inlineImagePaths(content).filter((p) => p.startsWith(`${user?.id}/`)); // 남의 글에서 복사해 온 사진은 등록할 수 없다
+  const { data: rows, error } = await supabase.from("board_attachments").select("path").eq("post_id", postId).eq("name", INLINE_IMAGE_NAME);
+  if (error) return false;
+  const known = new Set(rows.map((r) => r.path as string));
+  const added = used.filter((p) => !known.has(p));
+  const unused = [...known].filter((p) => !used.includes(p));
+  if (added.length > 0) {
+    const { error: addError } = await supabase
+      .from("board_attachments")
+      .insert(added.map((path) => ({ post_id: postId, path, name: INLINE_IMAGE_NAME, size: 0 })));
+    if (addError) return false;
+  }
+  if (unused.length > 0) {
+    await supabase.from("board_attachments").delete().eq("post_id", postId).in("path", unused);
+    await supabase.storage.from(BUCKET).remove(unused);
+  }
+  return true;
 }
 
 export async function deletePost(id: string): Promise<{ ok: true } | Fail> {

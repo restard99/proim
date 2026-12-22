@@ -120,6 +120,131 @@ body {
   font-weight: 600;
 }
 
+/* FEAT-020: 게시판 편집기와 글 보기 */
+.doc-rte {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.doc-rte p {
+  margin: 0;
+  min-height: 1.6em;
+}
+.doc-rte :is(h1, h2, h3) {
+  margin: 0.6em 0 0.3em;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.doc-rte h1 {
+  font-size: 1.7em;
+}
+.doc-rte h2 {
+  font-size: 1.4em;
+}
+.doc-rte h3 {
+  font-size: 1.18em;
+}
+.doc-rte blockquote {
+  margin: 0.5em 0;
+  border-left: 3px solid #b9c3c9;
+  padding-left: 1em;
+  color: var(--color-muted);
+}
+.doc-rte hr {
+  margin: 1em 0;
+  border-color: #b9c3c9;
+}
+.doc-rte :is(sub, sup) {
+  font-size: 0.72em;
+}
+.doc-rte :is(th, td) {
+  position: relative;
+  border-color: #b9c3c9;
+}
+.doc-rte th {
+  background: #f1f5f7;
+}
+.doc-rte img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.4em 0;
+}
+.doc-rte img.ProseMirror-selectednode {
+  outline: 3px solid var(--color-brine);
+}
+.doc-rte .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 127, 146, 0.18);
+  pointer-events: none;
+}
+.doc-rte .column-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  bottom: 0;
+  width: 4px;
+  background: var(--color-brine);
+}
+.resize-cursor {
+  cursor: col-resize;
+}
+.doc-area {
+  height: 460px;
+  min-height: 220px;
+  overflow: auto;
+  resize: vertical;
+}
+.doc-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  padding: 4px 6px;
+}
+.doc-tool {
+  display: grid;
+  place-items: center;
+  min-width: 29px;
+  height: 29px;
+  border-radius: 5px;
+  padding: 0 4px;
+  font-size: 14px;
+}
+.doc-tool svg {
+  width: 19px;
+  height: 19px;
+}
+.doc-tool:hover:not(:disabled) {
+  background: #e6edf0;
+}
+.doc-tool[aria-pressed="true"] {
+  background: #d3eaee;
+  color: var(--color-brine);
+}
+.doc-tool:disabled {
+  opacity: 0.32;
+}
+.doc-select {
+  height: 27px;
+  margin: 1px;
+  border: 1px solid #ccd5da;
+  border-radius: 5px;
+  background: white;
+  padding: 0 3px;
+  font-size: 13px;
+}
+.doc-popup {
+  position: absolute;
+  top: 33px;
+  z-index: 20;
+  border: 1px solid var(--color-mist);
+  border-radius: 8px;
+  background: white;
+  padding: 10px;
+  box-shadow: 0 8px 24px rgba(20, 40, 58, 0.16);
+}
+
 /* FEAT-010: 임원실 대시보드 — 실적/손익 표. 02-design.html 목업과 동일한 격자선 + 큰 숫자 스타일. */
 .grid-table {
   border-collapse: collapse;

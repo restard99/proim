@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { BoardKey } from "./boards";
+import { INLINE_IMAGE_NAME } from "./images";
 
 export const PAGE_SIZE = 20;
 
@@ -37,7 +38,7 @@ export type BoardPost = {
 export type Viewer = { id: string; role: string | null; team: string | null };
 
 const LIST_COLUMNS =
-  "id, board, team, title, author_name, pinned, view_count, created_at, board_comments(count), board_attachments(count), board_reads(user_id)";
+  "id, board, team, title, author_name, pinned, view_count, created_at, board_comments(count), board_attachments(name), board_reads(user_id)";
 
 type ListRow = {
   id: string;
@@ -49,7 +50,7 @@ type ListRow = {
   view_count: number;
   created_at: string;
   board_comments: { count: number }[];
-  board_attachments: { count: number }[];
+  board_attachments: { name: string }[];
   board_reads: { user_id: string }[]; // 조회 정책상 본인 기록만 온다
 };
 
@@ -63,7 +64,7 @@ const toItem = (r: ListRow): BoardListItem => ({
   viewCount: r.view_count,
   createdAt: r.created_at,
   comments: r.board_comments[0]?.count ?? 0,
-  files: r.board_attachments[0]?.count ?? 0,
+  files: r.board_attachments.filter((f) => f.name !== INLINE_IMAGE_NAME).length,
   read: r.board_reads.length > 0,
 });
 
@@ -141,7 +142,7 @@ export async function getPost(id: string): Promise<BoardPost | null> {
     viewCount: data.view_count,
     createdAt: data.created_at,
     updatedAt: data.updated_at,
-    files: data.board_attachments ?? [],
+    files: (data.board_attachments ?? []).filter((f) => f.name !== INLINE_IMAGE_NAME),
   };
 }
 
