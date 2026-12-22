@@ -70,6 +70,36 @@ export async function getSalesByCustomer(params: {
   }));
 }
 
+// 태평소금(0460) 출고 기준 거래처별 매출(FEAT-029). AC_PURC_SALE_T 전표는 월말에 한꺼번에 만들어져
+// 진행 중인 달이 0으로 나오므로, 출고할 때마다 쌓이는 PM_SALES_MGMT를 쓴다. 재고 출고(PM_QTY_IO,
+// IO_SEC='1')와 건별 날짜·금액이 일치함을 확인했다. 다른 법인과 같이 부가세 포함 금액이다.
+// 2025년까지는 금액이 거의 입력돼 있지 않아 2026년 이후만 읽는다.
+export async function getSogeumShipmentSalesByCustomer(params: {
+  startDate: string;
+  endDate: string;
+}): Promise<ExecutiveCustomerSales[]> {
+  const rows = await yerpQuery<{ CUST_CD: string; CUST_NM: string | null; AMOUNT: number | null }>(
+    `
+    SELECT m.CUST_CD, MAX(c.CUST_NM) AS CUST_NM, SUM(m.SALES_AMT + ISNULL(m.SALES_VAT, 0)) AS AMOUNT
+    FROM SHUSER.PM_SALES_MGMT m
+    LEFT JOIN SHUSER.SH_CUST_T c ON c.CORP_CODE = m.CORP_CODE AND c.CUST_CD = m.CUST_CD
+    WHERE m.CORP_CODE = '0460'
+      AND m.SALES_DT BETWEEN @startDate AND @endDate
+      AND m.SALES_DT >= '20260101'
+    GROUP BY m.CUST_CD
+    HAVING SUM(m.SALES_AMT + ISNULL(m.SALES_VAT, 0)) <> 0
+    ORDER BY AMOUNT DESC
+    `,
+    { startDate: params.startDate, endDate: params.endDate },
+  );
+
+  return rows.map((r) => ({
+    customerCode: r.CUST_CD,
+    customerName: r.CUST_NM ?? r.CUST_CD,
+    amount: Number(r.AMOUNT ?? 0),
+  }));
+}
+
 // 섬들채 채널별 매출. Y-ERP 거래처명이 "소금가게-소비자매출"처럼 "{채널명}-소비자매출"
 // 관행으로 등록돼 있어(실데이터로 확인됨), 그 이름 규칙을 그대로 채널 구분에 쓴다.
 // 규칙에 맞지 않는 거래처(일반 도소매 거래처)는 "기타"로 묶는다.
