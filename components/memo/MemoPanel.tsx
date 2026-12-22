@@ -12,7 +12,7 @@ const MemoEditor = dynamic(() => import("./MemoEditor").then((m) => m.MemoEditor
 
 const TIME = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
 
-export function MemoPanel({ onClose }: { onClose: () => void }) {
+export function MemoPanel({ onClose, className }: { onClose: () => void; className: string }) {
   const [memos, setMemos] = useState<(Memo & { text: string })[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState<Memo | "new" | null>(null);
@@ -56,7 +56,7 @@ export function MemoPanel({ onClose }: { onClose: () => void }) {
   const shown = memos?.filter((m) => !q || m.text.toLowerCase().includes(q)) ?? [];
 
   return (
-    <section className="gw-memo" aria-label="메모">
+    <section className={`gw-memo ${className}`} aria-label="메모">
       <header className="flex shrink-0 items-center justify-between border-b border-mist px-4 py-3">
         <h2 className="text-lg font-bold">메모</h2>
         <button type="button" className="gw-iconbtn -mr-2" aria-label="메모 닫기" onClick={() => mayLeave() && onClose()}>

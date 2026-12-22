@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -40,6 +40,29 @@ function Icon({ path, className = "h-5 w-5" }: { path: string; className?: strin
       <path d={path} />
     </svg>
   );
+}
+
+// 오른쪽 막대를 펼쳐 두었는지. 평소에는 숨기고, 펼친 상태는 이 브라우저에 기억한다.
+const DOCK_KEY = "gw-dock-open";
+const dockListeners = new Set<() => void>();
+let dockMemory = false; // 브라우저 저장소를 쓸 수 없을 때
+function readDock(): boolean {
+  try {
+    return window.localStorage.getItem(DOCK_KEY) === "1";
+  } catch {
+    return dockMemory;
+  }
+}
+function setDock(open: boolean) {
+  dockMemory = open;
+  try {
+    window.localStorage.setItem(DOCK_KEY, open ? "1" : "0");
+  } catch {}
+  dockListeners.forEach((notify) => notify());
+}
+function subscribeDock(notify: () => void) {
+  dockListeners.add(notify);
+  return () => void dockListeners.delete(notify);
 }
 
 function SoonTag() {
@@ -237,6 +260,7 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const [memoOpen, setMemoOpen] = useState(false);
+  const dockOpen = useSyncExternalStore(subscribeDock, readDock, () => false);
   const canMemo = !isViewingAs; // 다른 직원으로 보는 중에는 그 직원의 메모를 열 수 없다
   const [overlay, setOverlay] = useState<"all" | "mobile" | null>(null);
   const apps = useMemo(() => buildShellApps(businessNavItems, adminNavItems), [businessNavItems, adminNavItems]);
@@ -334,9 +358,20 @@ export function AppShell({
           )}
           {children}
         </main>
-        {canMemo && memoOpen && <MemoPanel onClose={() => setMemoOpen(false)} />}
-        {canMemo && (
+        {/* 막대를 숨겨도 쓰던 메모가 사라지지 않도록 화면에서만 감춘다 */}
+        {canMemo && memoOpen && <MemoPanel className={dockOpen ? "" : "lg:hidden"} onClose={() => setMemoOpen(false)} />}
+        {canMemo && !dockOpen && (
+          <button type="button" className="gw-dockbtn print:hidden" aria-label="빠른 도구 펼치기" title="펼치기" onClick={() => setDock(true)}>
+            <Icon path={ICONS.dockOpen} />
+          </button>
+        )}
+        {canMemo && dockOpen && (
           <aside className="gw-rightrail print:hidden" aria-label="빠른 도구">
+            <button type="button" className="gw-railitem" aria-label="빠른 도구 숨기기" title="숨기기" onClick={() => setDock(false)}>
+              <span className="gw-railicon">
+                <Icon path={ICONS.dockClose} />
+              </span>
+            </button>
             <button type="button" className={`gw-railitem ${memoOpen ? "active" : ""}`} aria-expanded={memoOpen} disabled={memoOpen} title="메모" onClick={() => setMemoOpen(true)}>
               <span className="gw-railicon">
                 <Icon path={ICONS.memo} />

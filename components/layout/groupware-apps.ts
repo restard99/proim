@@ -31,6 +31,8 @@ export const ICONS = {
   search: "M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12ZM16 16l4 4",
   close: "M6 6l12 12M18 6 6 18",
   memo: "M6 4h12a2 2 0 0 1 2 2v8l-6 6H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM20 14h-4a2 2 0 0 0-2 2v4M8 9h8M8 13h3",
+  dockOpen: "M4 4h16v16H4V4ZM15 4v16M11 9.5 8.5 12l2.5 2.5",
+  dockClose: "M4 4h16v16H4V4ZM15 4v16M8.5 9.5 11 12l-2.5 2.5",
   menu: "M4 7h16M4 12h16M4 17h16",
   chart: "M4 20h16M6.5 20v-7h3v7M11 20V5h3v15M15.5 20V9.5h3V20",
   logout: "M10 4H5v16h5M14 8l4 4-4 4M18 12H9",
