@@ -2,8 +2,9 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { EXECUTIVE_CORPS, type ExecutiveCorpCode } from "@/lib/yerp/executive-corps";
-import { getSalesTotalByCorp, getSalesByCustomer, type ExecutiveCustomerSales } from "@/lib/yerp/executive-sales";
+import { getSalesTotalByCorp, getSalesByCustomer, type CorpSalesTotal, type ExecutiveCustomerSales } from "@/lib/yerp/executive-sales";
 import { getTaepyeongSogeumProduction } from "@/lib/yerp/executive-production";
+import { OKPOS_MUSEUM_UNIT, getOkposNetByUnit, getOkposProductTotals } from "@/lib/yerp/okpos-sales";
 import { hasMenuAccess } from "@/lib/auth/menu-access";
 import type { YeomjeonProductionSnapshot } from "@/lib/executive/parse-yeomjeon-production";
 import type { YeomjeonSalesBreakdownSnapshot } from "@/lib/executive/parse-yeomjeon-sales-breakdown";
@@ -127,31 +128,9 @@ export type SeomdeulchaeUnitReportRow = {
 // 조회하는 주/월과 정확히 일치하는 기간을 그대로 찾는다(워크북 한 번 업로드로 과거 모든
 // 주/월이 다 채워지므로, executive_targets의 법인별 목표 조회와 똑같이 "정확히 그 기간" 매칭이면
 // 충분하다). 박물관은 업장이 아니라 별도 법인이라 executive_targets(corp_code='0440')에서
-// 가져온다. 실적은 POS 원시 판매 데이터(executive_seomdeulchae_sales_raw)에서 그때그때
-// 주간/월누적(월초~조회주 마지막날)으로 직접 집계한다 — 계획과 실적을 서로 다른 업로드가
-// 채우기 때문에 조회 시점에 합친다. "전체"(합계)는 원본에 그런 업장이 없어(POS 대분류가
-// 6개 실제 업장뿐) 그 6개를 직접 더해서 만든다.
+// 가져온다. 실적은 매출현황판과 같은 매출 DB(OKPOS_DB)에서 그때그때 주간/월누적(월초~조회주
+// 마지막날)으로 집계한다(FEAT-028). "전체"(합계)는 원본에 그런 업장이 없어 6개를 직접 더한다.
 const SEOMDEULCHAE_UNITS = ["소금가게", "택배/쇼핑몰", "소금아이스크림", "해양힐링센터", "카라반", "소금항카페"] as const;
-
-async function sumNetAmountByUnit(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  tenantId: string,
-  startDate: string,
-  endDate: string,
-): Promise<Map<string, number>> {
-  const { data } = await supabase
-    .from("executive_seomdeulchae_sales_raw")
-    .select("business_unit, net_amount")
-    .eq("tenant_id", tenantId)
-    .gte("sale_date", startDate)
-    .lte("sale_date", endDate);
-
-  const map = new Map<string, number>();
-  for (const row of data ?? []) {
-    map.set(row.business_unit, (map.get(row.business_unit) ?? 0) + Number(row.net_amount));
-  }
-  return map;
-}
 
 // 태평염전 Y-ERP 매출 반영이 실제보다 늦어(사용자 확인) 워크북에 수기로 올라오는 일별
 // 매출실적(executive_taepyeong_yeomjeon_sales_daily)을 대신 쓴다. 그 범위에 업로드된 값이
@@ -174,6 +153,20 @@ async function sumTaepyeongYeomjeonDailySales(
   return data.reduce((s, r) => s + Number(r.amount), 0);
 }
 
+// 1페이지 법인별 매출. 섬들채(0360)와 박물관(0440)은 Y-ERP에 월말에 한꺼번에 입력돼 진행 중인
+// 달의 주간·월 실적이 0으로 나오므로, 매일 들어오는 매출 DB(OKPOS_DB) 값을 쓴다(FEAT-028).
+// 전년동월·기간 실적도 같은 기준으로 비교되도록 같은 자료를 쓰고, 자료가 없는 기간만 Y-ERP 값을 쓴다.
+async function getCorpSalesTotals(startDate: string, endDate: string): Promise<CorpSalesTotal[]> {
+  const [totals, units] = await Promise.all([
+    getSalesTotalByCorp({ corpCodes: EXECUTIVE_CORPS.map((c) => c.corpCode), startDate, endDate }),
+    getOkposNetByUnit(startDate, endDate),
+  ]);
+  if (units.size === 0) return totals;
+  const museum = units.get(OKPOS_MUSEUM_UNIT) ?? 0;
+  const seomdeulchae = [...units.values()].reduce((s, v) => s + v, 0) - museum;
+  return totals.map((t) => (t.corpCode === "0360" ? { ...t, total: seomdeulchae } : t.corpCode === "0440" ? { ...t, total: museum } : t));
+}
+
 export type TopSellingProduct = {
   productCode: string;
   productName: string;
@@ -183,54 +176,18 @@ export type TopSellingProduct = {
   monthAmount: number;
 };
 
-type ProductAgg = { productCode: string; productName: string; qty: number; amount: number };
-
-async function sumByProduct(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  tenantId: string,
-  startDate: string,
-  endDate: string,
-): Promise<Map<string, ProductAgg>> {
-  const { data } = await supabase
-    .from("executive_seomdeulchae_sales_raw")
-    .select("product_code, product_name, qty, net_amount")
-    .eq("tenant_id", tenantId)
-    .in("business_unit", SEOMDEULCHAE_UNITS)
-    .gte("sale_date", startDate)
-    .lte("sale_date", endDate);
-
-  const map = new Map<string, ProductAgg>();
-  for (const row of data ?? []) {
-    const existing = map.get(row.product_code);
-    if (existing) {
-      existing.qty += Number(row.qty ?? 0);
-      existing.amount += Number(row.net_amount);
-    } else {
-      map.set(row.product_code, {
-        productCode: row.product_code,
-        productName: row.product_name ?? row.product_code,
-        qty: Number(row.qty ?? 0),
-        amount: Number(row.net_amount),
-      });
-    }
-  }
-  return map;
-}
-
 // 섬들채 6페이지 하단의 "판매상품별 매출상위" — 한 표에 주간/월간을 같이 보여주기 위해
 // 월간 누적 실매출액 기준 상위 N개를 고르고, 그 상품들의 주간 실적을 같이 붙인다(6개 업장
 // 전체 합산 — 박물관은 별도 법인이라 제외). 이번 주에 안 팔렸으면 주간 값은 0이 된다.
 async function getTopSellingProducts(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  tenantId: string,
   weekStartDate: string,
   weekEndDate: string,
   monthStartDate: string,
   limit = 10,
 ): Promise<TopSellingProduct[]> {
   const [weekMap, monthMap] = await Promise.all([
-    sumByProduct(supabase, tenantId, weekStartDate, weekEndDate),
-    sumByProduct(supabase, tenantId, monthStartDate, weekEndDate),
+    getOkposProductTotals(toYmd(weekStartDate), toYmd(weekEndDate)),
+    getOkposProductTotals(toYmd(monthStartDate), toYmd(weekEndDate)),
   ]);
 
   const topMonth = [...monthMap.values()].sort((a, b) => b.amount - a.amount).slice(0, limit);
@@ -272,8 +229,8 @@ async function loadSeomdeulchaeUnitReport(
       .eq("corp_code", "0440")
       .or(`and(period_type.eq.week,period_key.eq.${weekStartDate}),and(period_type.eq.month,period_key.eq.${monthKey})`)
       .then((r) => r.data ?? []),
-    sumNetAmountByUnit(supabase, tenantId, weekStartDate, weekEndDate),
-    sumNetAmountByUnit(supabase, tenantId, monthStartDate, weekEndDate),
+    getOkposNetByUnit(toYmd(weekStartDate), toYmd(weekEndDate)),
+    getOkposNetByUnit(toYmd(monthStartDate), toYmd(weekEndDate)),
   ]);
 
   const unitWeekPlan = new Map<string, number>();
@@ -388,7 +345,6 @@ export async function getWeeklyReport(weekStartDate: string): Promise<WeeklyRepo
   const monthKeys = startMonthKey === displayMonthKey ? [displayMonthKey] : [startMonthKey, displayMonthKey];
   const targets = await loadTargets(supabase, self.tenantId, weekStartDate, monthKeys);
 
-  const corpCodes = EXECUTIVE_CORPS.map((c) => c.corpCode);
   const [
     weekTotals,
     monthTotals,
@@ -403,13 +359,13 @@ export async function getWeeklyReport(weekStartDate: string): Promise<WeeklyRepo
     yeomjeonWeekActual,
     yeomjeonMonthActual,
   ] = await Promise.all([
-    getSalesTotalByCorp({ corpCodes, startDate: weekStartYmd, endDate: weekEndYmd }),
-    getSalesTotalByCorp({ corpCodes, startDate: monthToDateStart, endDate: monthToDateEnd }),
-    getSalesTotalByCorp({ corpCodes, startDate: lastYearMonthStartYmd, endDate: lastYearMonthEndYmd }),
+    getCorpSalesTotals(weekStartYmd, weekEndYmd),
+    getCorpSalesTotals(monthToDateStart, monthToDateEnd),
+    getCorpSalesTotals(lastYearMonthStartYmd, lastYearMonthEndYmd),
     getSalesByCustomer({ corpCode: "0400", startDate: weekStartYmd, endDate: weekEndYmd }),
     getSalesByCustomer({ corpCode: "0460", startDate: weekStartYmd, endDate: weekEndYmd }),
     loadSeomdeulchaeUnitReport(supabase, self.tenantId, weekStartDate, weekEndDate, month.start),
-    getTopSellingProducts(supabase, self.tenantId, weekStartDate, weekEndDate, month.start),
+    getTopSellingProducts(weekStartDate, weekEndDate, month.start),
     getTaepyeongSogeumProduction({ startDate: weekStartYmd, endDate: weekEndYmd }),
     getTaepyeongSogeumProduction({ startDate: monthToDateStart, endDate: monthToDateEnd }),
     getTaepyeongSogeumProduction({ startDate: lastYearMonthStartYmd, endDate: lastYearMonthEndYmd }),
@@ -488,7 +444,7 @@ export async function getWeeklyReport(weekStartDate: string): Promise<WeeklyRepo
 
 // 기간(월 범위) 실적 합산 조회 — 계획은 주/월 단위 스냅샷이라 임의 범위에 합산하는 게 의미가
 // 없어서 제외하고, 실적만 범위 그대로 합산해 보여준다. 대부분의 실적 조회 함수(Y-ERP 매출/생산
-// 조회, 섬들채 원시 판매 집계)가 원래부터 임의 시작일~종료일을 받도록 만들어져 있어 그대로
+// 조회, 섬들채 매출 DB 집계)가 원래부터 임의 시작일~종료일을 받도록 만들어져 있어 그대로
 // 재사용한다. 태평염전 생산(saltfield_production_records)만 예외로, 그 테이블은 날짜별
 // daily_total이 실제 그날 생산량이라 범위 안 날짜들의 daily_total을 직접 더하면 된다(주간/월간
 // 계획·누적 컬럼은 특정 시점 스냅샷이라 범위 합산에 못 쓴다).
@@ -532,17 +488,16 @@ export async function getRangeActualsReport(rangeStart: string, rangeEnd: string
 
   const startYmd = toYmd(rangeStart);
   const endYmd = toYmd(rangeEnd);
-  const corpCodes = EXECUTIVE_CORPS.map((c) => c.corpCode);
 
   const [corpTotals, page2Customers, page5Customers, prodByCategory, saltfieldActual, unitActualMap, productMap] =
     await Promise.all([
-      getSalesTotalByCorp({ corpCodes, startDate: startYmd, endDate: endYmd }),
+      getCorpSalesTotals(startYmd, endYmd),
       getSalesByCustomer({ corpCode: "0400", startDate: startYmd, endDate: endYmd }),
       getSalesByCustomer({ corpCode: "0460", startDate: startYmd, endDate: endYmd }),
       getTaepyeongSogeumProduction({ startDate: startYmd, endDate: endYmd }),
       sumSaltfieldDailyTotal(supabase, self.tenantId, rangeStart, rangeEnd),
-      sumNetAmountByUnit(supabase, self.tenantId, rangeStart, rangeEnd),
-      sumByProduct(supabase, self.tenantId, rangeStart, rangeEnd),
+      getOkposNetByUnit(startYmd, endYmd),
+      getOkposProductTotals(startYmd, endYmd),
     ]);
 
   const sum = (rows: { amount: number }[]) => rows.reduce((s, r) => s + r.amount, 0);

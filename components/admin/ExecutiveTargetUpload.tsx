@@ -6,8 +6,6 @@ import { uploadExecutiveTargetsFromWorkbook, type WorkbookUploadHistoryRow } fro
 import { uploadPlConfirmed, type PlConfirmedUploadHistoryRow } from "@/app/actions/executive-pl-confirmed";
 import { uploadPlBusinessUnit, type PlBusinessUnitUploadHistoryRow } from "@/app/actions/executive-pl-business-unit";
 import { EXECUTIVE_PL_CORPS } from "@/lib/yerp/executive-corps";
-import type { SalesRawSummary } from "@/app/actions/executive-seomdeulchae-sales";
-import { SeomdeulchaeSalesUploadPanel } from "@/components/executive/SeomdeulchaeSalesUploadPanel";
 
 function formatDateTime(iso: string) {
   const d = new Date(iso);
@@ -375,31 +373,14 @@ export function ExecutiveTargetUpload({
   workbookHistory,
   plConfirmedHistory,
   plBusinessUnitHistory,
-  salesRawSummary,
 }: {
   workbookHistory: WorkbookUploadHistoryRow[];
   plConfirmedHistory: PlConfirmedUploadHistoryRow[];
   plBusinessUnitHistory: PlBusinessUnitUploadHistoryRow[];
-  salesRawSummary: SalesRawSummary;
 }) {
   return (
     <div className="space-y-6">
       <WorkbookUploadSection history={workbookHistory} />
-      <div className="rounded-lg border border-mist bg-white">
-        <div className="border-b border-mist px-5 py-4">
-          <h2 className="text-sm font-semibold text-inktext">매출업로드</h2>
-          <p className="mt-1 text-xs text-muted">
-            섬들채 POS &quot;매출관리 &gt; 매출현황 &gt; 일자별 &gt; 상품별&quot;에서 내려받은 파일을 업로드합니다.
-          </p>
-          <ul className="mt-1.5 space-y-0.5 text-xs text-muted/80">
-            <li>· 카드분류 확인: 매출관리 &gt; 승인현황 &gt; 승인현황 &gt; 카드승인현황</li>
-            <li>· 면세 확인: 매출관리 &gt; 매출현황 &gt; 당일매출상세현황</li>
-          </ul>
-        </div>
-        <div className="p-5">
-          <SeomdeulchaeSalesUploadPanel summary={salesRawSummary} />
-        </div>
-      </div>
       <UploadSection
         title="회계팀 확정 손익"
         description="법인별(태평소금/태평염전/섬들채) 월별 매출/매출원가/판관비/영업외수익/영업외비용. 손익자료 화면에서 Y-ERP 자동집계(전산)와 나란히 비교됩니다."

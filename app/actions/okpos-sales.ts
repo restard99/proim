@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { canUploadSeomdeulchaeSales } from "@/components/layout/nav-items";
+import { canViewSeomdeulchaeSales } from "@/components/layout/nav-items";
 import { getGrantedHrefs } from "@/lib/auth/menu-access";
 import { getOkposRange, getOkposSales, type OkposSales } from "@/lib/yerp/okpos-sales";
 
@@ -16,7 +16,7 @@ async function canView(): Promise<boolean> {
   if (!user) return false;
   const { data: profile } = await supabase.from("profiles").select("team, role, status").eq("id", user.id).single();
   if (!profile || profile.status !== "approved") return false;
-  if (canUploadSeomdeulchaeSales(profile.team, profile.role)) return true;
+  if (canViewSeomdeulchaeSales(profile.team, profile.role)) return true;
   return (await getGrantedHrefs(supabase, user.id)).has("/executive/sales-upload");
 }
 
