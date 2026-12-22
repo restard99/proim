@@ -1,26 +1,12 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Song_Myung, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-const songMyung = Song_Myung({
-  variable: "--font-song-myung",
-  weight: "400",
-});
-
-const jetbrainsMono = JetBrains_Mono({
+// 빌드 중에 Google에서 글꼴을 받다가 실패해 운영 배포가 멈춘 적이 있어(FIX-021) 파일을 직접 넣어 쓴다.
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-latin-wght-normal.woff2",
   variable: "--font-jetbrains-mono",
-  weight: ["400", "500"],
-  subsets: ["latin"],
+  weight: "100 800",
 });
 
 export const metadata: Metadata = {
@@ -36,7 +22,7 @@ export default function RootLayout({
   return (
     <html
       lang="ko"
-      className={`${geistSans.variable} ${geistMono.variable} ${songMyung.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${jetbrainsMono.variable} h-full antialiased`}
     >
       <head>
         {/* Pretendard: 한글 가변폰트, Google Fonts에 없어 CDN으로 로드 (02-design.html과 동일) */}
