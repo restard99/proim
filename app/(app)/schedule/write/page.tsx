@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
-import { EventForm, type EventDraft } from "@/components/calendar/EventForm";
+import { EventForm } from "@/components/calendar/EventForm";
 import { getViewer } from "@/lib/board/queries";
 import { addDays, isDate, isTime } from "@/lib/calendar/dates";
+import { newDraft, nextHalfHour, type EventDraft } from "@/lib/calendar/draft";
 import { roleScopes } from "@/lib/calendar/events";
 import { getColleagues, getEvent } from "@/lib/calendar/queries";
 import { kstNow, kstToday } from "@/lib/kst";
@@ -17,13 +18,9 @@ export default async function ScheduleWritePage({ searchParams }: { searchParams
   if (id && (!event || event.authorId !== viewer.id)) notFound();
 
   // 시각을 정하지 않으면 다음 30분 단위부터 1시간
-  const [h, m] = kstNow().split(":").map(Number);
-  const nextHalf = m < 30 ? `${String(h).padStart(2, "0")}:30` : `${String((h + 1) % 24).padStart(2, "0")}:00`;
-  const startTime = isTime(sp.time) ? sp.time : nextHalf;
-  const startHour = Number(startTime.slice(0, 2));
-  const startDate = isDate(sp.date) ? sp.date : h === 23 && m >= 30 ? addDays(kstToday(), 1) : kstToday();
-  const endTime = `${String((startHour + 1) % 24).padStart(2, "0")}:${startTime.slice(3)}`;
-  const endDate = startHour === 23 ? addDays(startDate, 1) : startDate;
+  const now = kstNow();
+  const startTime = isTime(sp.time) ? sp.time : nextHalfHour(now);
+  const startDate = isDate(sp.date) ? sp.date : now >= "23:30" ? addDays(kstToday(), 1) : kstToday();
 
   const draft: EventDraft = event
     ? {
@@ -41,7 +38,7 @@ export default async function ScheduleWritePage({ searchParams }: { searchParams
         repeatUntil: event.repeatUntil,
         attendees: event.attendees,
       }
-    : { scope: "personal", title: "", place: "", content: "", startDate, endDate, startTime, endTime, allDay: false, repeat: "none", repeatUntil: null, attendees: [] };
+    : newDraft(startDate, startTime);
 
   return (
     <div className="gw-page">

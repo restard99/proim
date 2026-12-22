@@ -1,36 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { saveEvent } from "@/app/actions/calendar";
-import { addDays, addMonths, diffDays, isDate, isTime } from "@/lib/calendar/dates";
+import { addMonths, isDate } from "@/lib/calendar/dates";
+import { handOver, handedOver, type EventDraft } from "@/lib/calendar/draft";
 import { REPEATS, SCOPES, type Repeat, type Scope } from "@/lib/calendar/events";
 import type { Colleague } from "@/lib/calendar/queries";
-
-export type EventDraft = {
-  id?: string;
-  scope: Scope;
-  title: string;
-  place: string;
-  content: string;
-  startDate: string;
-  endDate: string;
-  startTime: string;
-  endTime: string;
-  allDay: boolean;
-  repeat: Repeat;
-  repeatUntil: string | null;
-  attendees: { id: string; name: string }[];
-};
+import { DateTimeFields } from "./DateTimeFields";
 
 const SCOPE_HELP: Record<Scope, string> = {
   personal: "나와 참석자만 볼 수 있습니다. 관리자에게도 보이지 않습니다.",
   team: "같은 부서 직원과 관리자가 볼 수 있습니다.",
   company: "모든 직원이 볼 수 있습니다.",
 };
-
-const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-const toTime = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
 function Row({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) {
   return (
@@ -49,22 +32,14 @@ function Row({ label, htmlFor, children }: { label: string; htmlFor?: string; ch
 
 export function EventForm({ draft, scopes, colleagues }: { draft: EventDraft; scopes: Scope[]; colleagues: Colleague[] }) {
   const router = useRouter();
-  const [form, setForm] = useState(draft);
+  const [form, setForm] = useState(() => (draft.id ? draft : (handedOver() ?? draft))); // 팝업에서 넘어온 내용이 있으면 이어서 쓴다
+  useEffect(() => handOver(null), []);
   const [picking, setPicking] = useState(false);
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (values: Partial<EventDraft>) => setForm((f) => ({ ...f, ...values }));
   const dirty = JSON.stringify(form) !== JSON.stringify(draft);
-
-  // 시작을 옮기면 일정 길이를 유지한 채 종료도 따라간다.
-  function moveStart(date: string, time: string) {
-    if (!isDate(date) || !isTime(time) || !isDate(form.startDate) || !isDate(form.endDate) || !isTime(form.startTime) || !isTime(form.endTime)) return set({ startDate: date, startTime: time });
-    const length = Math.max(0, diffDays(form.startDate, form.endDate) * 1440 + toMin(form.endTime) - toMin(form.startTime));
-    const end = toMin(time) + length;
-    const endDate = form.allDay ? addDays(date, Math.max(0, diffDays(form.startDate, form.endDate))) : addDays(date, Math.floor(end / 1440));
-    set({ startDate: date, startTime: time, endDate, ...(form.allDay ? {} : { endTime: toTime(end % 1440) }) });
-  }
 
   const picked = new Set(form.attendees.map((a) => a.id));
   const toggle = (people: Colleague[], on: boolean) => {
@@ -103,17 +78,7 @@ export function EventForm({ draft, scopes, colleagues }: { draft: EventDraft; sc
         <input id="ev-title" className="gw-input w-full" value={form.title} maxLength={200} onChange={(e) => set({ title: e.target.value })} />
       </Row>
       <Row label="일시">
-        <div className="flex flex-wrap items-center gap-2">
-          <input type="date" required aria-label="시작 날짜" className="gw-input" value={form.startDate} onChange={(e) => moveStart(e.target.value, form.startTime)} />
-          {!form.allDay && <input type="time" required aria-label="시작 시각" className="gw-input" value={form.startTime} onChange={(e) => moveStart(form.startDate, e.target.value)} />}
-          <span aria-hidden="true">~</span>
-          <input type="date" required aria-label="종료 날짜" className="gw-input" value={form.endDate} min={form.startDate} onChange={(e) => set({ endDate: e.target.value })} />
-          {!form.allDay && <input type="time" required aria-label="종료 시각" className="gw-input" value={form.endTime} onChange={(e) => set({ endTime: e.target.value })} />}
-          <label className="flex items-center gap-1.5 text-sm">
-            <input type="checkbox" className="accent-brine" checked={form.allDay} onChange={(e) => set({ allDay: e.target.checked })} />
-            종일
-          </label>
-        </div>
+        <DateTimeFields value={form} onChange={set} />
       </Row>
       <Row label="반복">
         <div className="flex flex-wrap items-center gap-2 text-sm">

@@ -52,7 +52,7 @@ function MonthView({ date, today, occurrences, worklogs, hrefFor }: { date: stri
         return (
           <div key={week[0]} className="gw-week">
             {week.map((d, i) => (
-              <Link key={d} href={`/schedule/write?date=${d}`} className="gw-week-bg" style={{ gridColumn: i + 1 }} tabIndex={-1} aria-hidden="true" title="이 날짜에 일정 등록" />
+              <Link key={d} href={`/schedule/write?date=${d}`} prefetch={false} data-date={d} className="gw-week-bg" style={{ gridColumn: i + 1 }} tabIndex={-1} aria-hidden="true" title="이 날짜에 일정 등록" />
             ))}
             {week.map((d, i) => (
               <div key={d} className="gw-week-date" style={{ gridColumn: i + 1 }}>
@@ -119,7 +119,12 @@ function TimeView({ days, today, now, occurrences, hrefFor }: { days: string[]; 
         </div>
         <div className="grid border-b border-mist" style={columns}>
           <div className="px-1 py-2 text-center text-[13px] text-muted">종일</div>
-          <div className="grid min-h-9 gap-y-0.5 border-l border-mist py-1.5" style={{ gridColumn: "2 / -1", gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))`, gridAutoRows: "22px" }}>
+          <div className="relative grid min-h-9 gap-y-0.5 border-l border-mist py-1.5" style={{ gridColumn: "2 / -1", gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))`, gridAutoRows: "22px" }}>
+            <div className="absolute inset-0 flex">
+              {days.map((d) => (
+                <Link key={d} href={`/schedule/write?date=${d}`} prefetch={false} data-date={d} data-allday="true" className="flex-1 hover:bg-salt" tabIndex={-1} aria-hidden="true" title={`${shortDayLabel(d)} 종일 일정 등록`} />
+              ))}
+            </div>
             {bars.map((b) => (
               <EventBar key={`${b.event.id}${b.start}`} bar={b} row={b.lane + 1} />
             ))}
@@ -135,17 +140,22 @@ function TimeView({ days, today, now, occurrences, hrefFor }: { days: string[]; 
           </div>
           {days.map((d, i) => (
             <div key={d} className="relative border-l border-mist">
-              {hours.map((h) => (
-                <Link
-                  key={h}
-                  href={`/schedule/write?date=${d}&time=${String(h).padStart(2, "0")}:00`}
-                  className="gw-hour"
-                  style={{ height: HOUR }}
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  title={`${shortDayLabel(d)} ${h}시에 일정 등록`}
-                />
-              ))}
+              {hours
+                .flatMap((h) => [`${String(h).padStart(2, "0")}:00`, `${String(h).padStart(2, "0")}:30`])
+                .map((time) => (
+                  <Link
+                    key={time}
+                    href={`/schedule/write?date=${d}&time=${time}`}
+                    prefetch={false}
+                    data-date={d}
+                    data-time={time}
+                    className="gw-hour"
+                    style={{ height: HOUR / 2 }}
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    title={`${shortDayLabel(d)} ${time}에 일정 등록`}
+                  />
+                ))}
               {d === today && nowMin >= startHour * 60 && nowMin <= endHour * 60 && <i className="pointer-events-none absolute inset-x-0 z-10 border-t-2 border-inktext" style={{ top: y(nowMin) }} />}
               {blocks[i].map((b) => {
                 const color = SCOPES[b.event.scope];
