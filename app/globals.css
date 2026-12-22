@@ -343,7 +343,7 @@ body {
 }
 .rb-kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 12px;
 }
 .rb-kpis > div {
@@ -384,6 +384,13 @@ body {
 .report-board .grid-table td {
   border: 0;
   border-bottom: 1px solid #dee2e6;
+}
+.report-board .rb-dense th,
+.report-board .rb-dense td {
+  padding: 10px 8px !important;
+}
+.report-board .rb-dense tbody td {
+  font-size: 13.5px;
 }
 .report-board .grid-table thead th {
   background: none;
