@@ -97,9 +97,22 @@ export const GROUPWARE_APPS: GroupwareApp[] = [
     rail: true,
     ready: true,
     action: "일정등록",
+    actionHref: "/schedule/write",
     sections: [
-      { title: "내 캘린더", items: [{ slug: "", label: "월간 달력", ready: true }, ...items(["mine", "내 일정"])] },
-      { title: "공유 캘린더", items: items(["team", "부서 일정"], ["company", "전사 일정"]) },
+      {
+        title: "내 캘린더",
+        items: [
+          { slug: "", label: "전체 일정", ready: true },
+          { slug: "mine", label: "내 일정", ready: true },
+        ],
+      },
+      {
+        title: "공유 캘린더",
+        items: [
+          { slug: "team", label: "부서 일정", ready: true },
+          { slug: "company", label: "전사 일정", ready: true },
+        ],
+      },
     ],
   },
   {

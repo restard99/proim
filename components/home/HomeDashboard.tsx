@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { MonthCalendar } from "@/components/layout/MonthCalendar";
 import { PostTitle } from "@/components/board/BoardTable";
+import { addDays } from "@/lib/calendar/dates";
+import { SCOPES, eventHref, whenLabel } from "@/lib/calendar/events";
 import { kstDate, kstDateTime } from "@/lib/kst";
 import type { HomeData } from "@/lib/home/home-data";
 
@@ -23,6 +25,14 @@ function Card({ title, more, children }: { title: string; more?: string; childre
 }
 
 const Empty = ({ children }: { children: React.ReactNode }) => <p className="py-6 text-center text-sm text-muted">{children}</p>;
+
+// 일정이나 업무일지가 있는 날에 점을 찍는다.
+function calendarMarks({ events, worklogs }: HomeData): Record<string, string> {
+  const marks: Record<string, string[]> = {};
+  for (const o of events ?? []) for (let d = o.start; d <= o.end; d = addDays(d, 1)) (marks[d] ??= []).push(o.event.title);
+  for (const w of worklogs) (marks[w.date] ??= []).push("업무일지");
+  return Object.fromEntries(Object.entries(marks).map(([d, names]) => [d, names.length > 3 ? `${names.slice(0, 3).join(", ")} 외 ${names.length - 3}건` : names.join(", ")]));
+}
 
 export function HomeDashboard({ data }: { data: HomeData }) {
   const month = data.today.slice(0, 7);
@@ -96,8 +106,24 @@ export function HomeDashboard({ data }: { data: HomeData }) {
             <Empty>전자결재 기능은 준비 중입니다.</Empty>
           </Card>
           <Card title="캘린더" more="/schedule">
-            <MonthCalendar today={data.today} marks={Object.fromEntries(data.worklogs.map((w) => [w.date, "업무일지"]))} />
-            {data.worklogs.length > 0 && <p className="mt-3 text-xs text-muted">점은 업무일지를 쓴 날입니다.</p>}
+            <MonthCalendar today={data.today} marks={calendarMarks(data)} />
+            {data.events === null ? (
+              <Empty>일정을 불러오지 못했습니다.</Empty>
+            ) : data.upcoming.length === 0 ? (
+              <p className="mt-3 border-t border-mist pt-4 text-center text-sm text-muted">일주일 안에 예정된 일정이 없습니다.</p>
+            ) : (
+              <ul className="mt-3 border-t border-mist pt-2 text-sm">
+                {data.upcoming.map((o) => (
+                  <li key={`${o.event.id}${o.start}`}>
+                    <Link href={eventHref(o)} className="flex items-center gap-2.5 rounded-md px-1.5 py-1.5 hover:bg-salt">
+                      <i className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: SCOPES[o.event.scope].color }} title={SCOPES[o.event.scope].label} />
+                      <span className="min-w-0 flex-1 truncate font-medium">{o.event.title}</span>
+                      <span className="shrink-0 text-xs tabular-nums text-muted">{whenLabel(o)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Card>
         </div>
 
