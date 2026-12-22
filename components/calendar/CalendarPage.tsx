@@ -2,7 +2,10 @@ import { redirect } from "next/navigation";
 import { CalendarBoard, VIEWS, viewRange, type View } from "./CalendarBoard";
 import { getViewer } from "@/lib/board/queries";
 import { isDate } from "@/lib/calendar/dates";
+import { nextHalfHour } from "@/lib/calendar/draft";
+import { roleScopes } from "@/lib/calendar/events";
 import { getOccurrences, type Filter } from "@/lib/calendar/queries";
+import { QuickAdd } from "./QuickAdd";
 import { getMyWorklogMarks } from "@/lib/home/worklog-marks";
 import { kstNow, kstToday } from "@/lib/kst";
 
@@ -19,5 +22,10 @@ export async function CalendarPage({ filter, searchParams }: { filter: Filter; s
   const { from, to } = viewRange(view, date);
   const withWorklogs = view === "month" && (filter === "all" || filter === "mine");
   const [occurrences, worklogs] = await Promise.all([getOccurrences(viewer.id, from, to, filter), withWorklogs ? getMyWorklogMarks() : {}]);
-  return <CalendarBoard filter={filter} view={view} date={date} today={today} now={kstNow()} occurrences={occurrences} worklogs={worklogs} />;
+  const now = kstNow();
+  return (
+    <QuickAdd scopes={roleScopes(viewer.role, viewer.team)} defaultTime={nextHalfHour(now)}>
+      <CalendarBoard filter={filter} view={view} date={date} today={today} now={now} occurrences={occurrences} worklogs={worklogs} />
+    </QuickAdd>
+  );
 }

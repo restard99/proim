@@ -9,6 +9,7 @@
 - `/schedule` 전체 일정, `/schedule/mine` 내 일정, `/schedule/team` 부서 일정, `/schedule/company` 전사 일정
 - 보기: 월간, 주간, 일간, 목록 (주소의 `view`, `date`로 정한다)
 - `/schedule/write` 등록·수정, `/schedule/event/[id]` 상세
+- 달력의 빈 칸을 누르면 등록 팝업이 뜬다. 일간·주간은 누른 시각(30분 단위), 종일 줄은 종일로 채운다. "일정상세 입력"을 누르면 쓰던 내용이 등록 화면으로 넘어간다.
 - 메인 화면 달력에 일정이 있는 날의 점과 일주일 안의 일정 5건
 - 공휴일은 `lib/calendar/holidays.ts`에서 계산한다. 음력 명절 표는 2030년까지 있다. 임시공휴일은 `EXTRA`에 더한다.
 

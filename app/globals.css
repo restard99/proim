@@ -1011,6 +1011,7 @@ body {
     pointer-events: none;
   }
   .gw-ev {
+    position: relative;
     height: 22px;
     margin: 0 3px;
     overflow: hidden;
@@ -1042,6 +1043,23 @@ body {
   .gw-hour {
     display: block;
     border-bottom: 1px solid var(--color-mist);
+  }
+  .gw-hour:nth-child(odd) {
+    border-bottom-style: dashed;
+    border-bottom-color: #eef1f3;
+  }
+  .gw-dialog {
+    width: min(780px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    margin: auto;
+    overflow-y: auto;
+    border-radius: 12px;
+    background: white;
+    color: var(--color-inktext);
+    box-shadow: 0 16px 48px rgba(20, 40, 58, 0.24);
+  }
+  .gw-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.4);
   }
   .gw-block {
     position: absolute;
