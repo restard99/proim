@@ -7,6 +7,12 @@ import { markAllNotificationsRead } from "@/app/actions/notifications";
 import type { NotificationItem } from "@/app/api/notifications/route";
 
 const REFRESH_MS = 60_000;
+const MESSAGE: Record<NotificationItem["kind"], string> = {
+  post: "새 글을 올렸습니다",
+  comment: "댓글을 달았습니다",
+  event: "일정에 참석자로 넣었습니다",
+  event_change: "일정의 일시나 장소를 바꿨습니다",
+};
 
 function ago(iso: string): string {
   const min = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);
@@ -117,7 +123,7 @@ export function NotificationBell() {
                       <span className={`min-w-0 flex-1 truncate ${n.read ? "" : "font-semibold"}`}>{n.title}</span>
                       <span className="shrink-0 text-xs text-muted">{ago(n.createdAt)}</span>
                     </span>
-                    <span className="mt-0.5 block text-xs text-muted">{n.actor}님이 {n.kind === "post" ? "새 글을 올렸습니다" : "댓글을 달았습니다"}</span>
+                    <span className="mt-0.5 block text-xs text-muted">{n.actor}님이 {MESSAGE[n.kind]}</span>
                   </Link>
                 </li>
               ))}

@@ -3,7 +3,10 @@ import { createClient } from "@/lib/supabase/server";
 import { getGrantedHrefs } from "@/lib/auth/menu-access";
 import { getVisibleBusinessNavItems, type NavItem } from "@/components/layout/nav-items";
 import { getRecentPosts, type BoardListItem } from "@/lib/board/queries";
-import { kstToday } from "@/lib/kst";
+import { addDays, addMonths } from "@/lib/calendar/dates";
+import { getOccurrences } from "@/lib/calendar/queries";
+import type { Occurrence } from "@/lib/calendar/events";
+import { kstNow, kstToday } from "@/lib/kst";
 
 export type HomeUpload = { id: string; kind: string; name: string; createdAt: string; href: string };
 export type HomeData = {
@@ -16,6 +19,8 @@ export type HomeData = {
   worklogs: { id: string; date: string; submitted: boolean }[];
   uploads: HomeUpload[];
   posts: BoardListItem[] | null; // 불러오지 못하면 null
+  events: Occurrence[] | null; // 달력 점 표시용(지난달 ~ 3달 뒤). 불러오지 못하면 null
+  upcoming: Occurrence[]; // 오늘부터 일주일
   teammates: { id: string; name: string; role: string }[];
   pendingApprovals: number | null; // 관리자만
 };
@@ -40,7 +45,11 @@ export async function getHomeData(): Promise<HomeData | null> {
   const menus = getVisibleBusinessNavItems(profile.team, profile.role, await getGrantedHrefs(supabase, user.id));
   const hrefs = new Set(menus.map((m) => m.href));
 
-  const [worklogs, uploads, teammates, pending, posts] = await Promise.all([
+  const today = kstToday();
+  const now = kstNow();
+  const month = `${today.slice(0, 7)}-01`;
+
+  const [worklogs, uploads, teammates, pending, posts, events] = await Promise.all([
     supabase
       .from("daily_reports")
       .select("id, report_date, status")
@@ -75,10 +84,11 @@ export async function getHomeData(): Promise<HomeData | null> {
       : null,
     isAdmin ? supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pending") : null,
     getRecentPosts(["notice", "news"], 5),
+    getOccurrences(user.id, addMonths(month, -1), addDays(addMonths(month, 4), -1)),
   ]);
 
   return {
-    today: kstToday(),
+    today,
     name: profile.full_name ?? "",
     team: profile.team ?? (isAdmin ? "관리자" : ""),
     role: profile.role ?? "",
@@ -91,6 +101,10 @@ export async function getHomeData(): Promise<HomeData | null> {
       .slice(0, 6),
     teammates: (teammates?.data ?? []).map((p) => ({ id: p.id, name: p.full_name ?? "", role: p.role ?? "" })),
     posts,
+    events,
+    upcoming: (events ?? [])
+      .filter((o) => o.end >= today && o.start <= addDays(today, 6) && !(o.end === today && o.event.endTime && o.event.endTime < now))
+      .slice(0, 5),
     pendingApprovals: isAdmin ? (pending?.count ?? 0) : null,
   };
 }
