@@ -8,16 +8,16 @@ import { ReportTitle } from "@/components/executive/ReportTitle";
 const MUSEUM = "B38366"; // ERP상 별도 법인(증도태평소금전시장)이라 기본 합계에서 뺀다
 const MALL = "B38367"; // 주문을 하루 단위로 몰아 입력해 영수증 수·객단가가 의미 없다
 const SHOPS = [
-  { code: "B38129", name: "소금가게", color: "#071a3d" },
-  { code: "B38361", name: "아이스크림 가게", color: "#8f7ae0" },
-  { code: "B38363", name: "소금항카페", color: "#9fd0ff" },
-  { code: "B38365", name: "힐링스파", color: "#2e9592" },
-  { code: "B38362", name: "카라반", color: "#e0a030" },
-  { code: MALL, name: "온라인쇼핑몰", color: "#1766e8" },
-  { code: MUSEUM, name: "소금박물관", color: "#98a2ad" },
+  { code: "B38129", name: "소금가게", color: "#14283a" },
+  { code: "B38361", name: "아이스크림 가게", color: "#b0627a" },
+  { code: "B38363", name: "소금항카페", color: "#a9cbdc" },
+  { code: "B38365", name: "힐링스파", color: "#3f8f86" },
+  { code: "B38362", name: "카라반", color: "#c9a45c" },
+  { code: MALL, name: "온라인쇼핑몰", color: "#2a6f9e" },
+  { code: MUSEUM, name: "소금박물관", color: "#9aa5ad" },
 ];
-const TAX_COLOR = "#1766e8";
-const FREE_COLOR = "#9fd0ff";
+const TAX_COLOR = "#2a6f9e";
+const FREE_COLOR = "#a9cbdc";
 
 type TaxFilter = "all" | "taxed" | "free";
 type SortKey = "name" | "qty" | "net" | "discount" | "vat";

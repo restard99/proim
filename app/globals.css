@@ -210,19 +210,20 @@ body {
 }
 
 /* FEAT-017: 보고 화면 양식 — "태평소금 제품별 원가 도식" 보고서와 같은 스타일.
-   .report-board 안에서만 색상 토큰을 바꿔서 다른 화면의 브랜드 팔레트에는 영향이 없다. */
+   .report-board 안에서만 색상 토큰을 바꿔서 다른 화면의 브랜드 팔레트에는 영향이 없다.
+   왼쪽 메뉴의 남색(#14283a)·모래색(#c9b896)과 이어지도록 원본 보고서의 파란색을 차분하게 낮췄다. */
 .report-board {
-  --color-ink: #071a3d;
-  --color-ink2: #0d3a94;
-  --color-brine: #1766e8;
+  --color-ink: #14283a;
+  --color-ink2: #1b4a6b;
+  --color-brine: #2a6f9e;
   --color-crimsond: #c92a2a;
-  --color-sand: #9fd0ff;
+  --color-sand: #a9cbdc;
   --color-mist: #dee2e6;
   --color-inktext: #212529;
   --color-muted: #5c6670;
   --font-sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   min-height: 100%;
-  background: #e3e6ea;
+  background: #eef1f3;
   color: #212529;
   font-family: var(--font-sans);
   word-break: keep-all;
@@ -234,10 +235,10 @@ body {
   isolation: isolate;
   padding: 32px 32px 28px;
   color: #fff;
+  border-bottom: 3px solid #c9b896;
   background:
-    radial-gradient(980px 560px at 82% 4%, rgba(0, 163, 255, 0.5), rgba(0, 163, 255, 0) 60%),
-    radial-gradient(760px 500px at 4% 104%, rgba(23, 102, 232, 0.7), rgba(23, 102, 232, 0) 62%),
-    linear-gradient(135deg, #0e2f78 0%, #0a1f52 52%, #061233 100%);
+    radial-gradient(900px 420px at 88% 0%, rgba(42, 111, 158, 0.55), rgba(42, 111, 158, 0) 65%),
+    linear-gradient(100deg, #14283a 0%, #1a3a53 100%);
 }
 .rb-head::after {
   content: "";
@@ -337,9 +338,9 @@ body {
   border-radius: 3px;
 }
 .rb-chip[aria-pressed="true"] {
-  border-color: #1766e8;
-  box-shadow: inset 0 0 0 1px #1766e8;
-  color: #1766e8;
+  border-color: #2a6f9e;
+  box-shadow: inset 0 0 0 1px #2a6f9e;
+  color: #2a6f9e;
 }
 .rb-kpis {
   display: grid;
@@ -370,7 +371,7 @@ body {
   color: #5c6670;
 }
 .rb-kpis > .on {
-  background: linear-gradient(140deg, #1766e8, #0d3a94);
+  background: linear-gradient(140deg, #2a6f9e, #1b4a6b);
   color: #fff;
 }
 .rb-kpis > .on span,
