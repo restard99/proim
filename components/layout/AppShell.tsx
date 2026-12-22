@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { NavItem } from "./nav-items";
 import { ICONS, buildShellApps, findCurrent, type ShellApp } from "./groupware-apps";
+import { NotificationBell } from "./NotificationBell";
 import { signOut } from "@/app/actions/auth";
 import { stopViewAs } from "@/app/actions/view-as";
 
@@ -269,6 +270,7 @@ export function AppShell({
           </Link>
           <div className="ml-auto flex items-center gap-2">
             <MenuSearch apps={apps} />
+            <NotificationBell />
             {admin && (
               <Link href={admin.href} className="gw-iconbtn" aria-label="관리자 설정" title="관리자 설정">
                 <Icon path={ICONS.gear} />

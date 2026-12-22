@@ -45,6 +45,7 @@ export function BoardTable({ items, showTeam = false }: { items: BoardListItem[]
             <td className="gw-board-title">
               <div className="flex min-w-0 items-center gap-2">
                 {item.pinned && <span className="shrink-0 rounded bg-brine px-1.5 py-0.5 text-[11px] font-semibold text-white">고정</span>}
+                {item.isPrivate && <span className="shrink-0 rounded bg-[#e3e8eb] px-1.5 py-0.5 text-[11px] font-semibold">비공개</span>}
                 <PostTitle item={item} />
               </div>
             </td>

@@ -12,6 +12,7 @@ export type BoardListItem = {
   title: string;
   authorName: string;
   pinned: boolean;
+  isPrivate: boolean;
   viewCount: number;
   createdAt: string;
   comments: number;
@@ -30,6 +31,7 @@ export type BoardPost = {
   authorName: string;
   authorTeam: string | null;
   pinned: boolean;
+  isPrivate: boolean;
   viewCount: number;
   createdAt: string;
   updatedAt: string | null;
@@ -38,7 +40,7 @@ export type BoardPost = {
 export type Viewer = { id: string; role: string | null; team: string | null };
 
 const LIST_COLUMNS =
-  "id, board, team, title, author_name, pinned, view_count, created_at, board_comments(count), board_attachments(name), board_reads(user_id)";
+  "id, board, team, title, author_name, pinned, is_private, view_count, created_at, board_comments(count), board_attachments(name), board_reads(user_id)";
 
 type ListRow = {
   id: string;
@@ -47,6 +49,7 @@ type ListRow = {
   title: string;
   author_name: string;
   pinned: boolean;
+  is_private: boolean;
   view_count: number;
   created_at: string;
   board_comments: { count: number }[];
@@ -61,6 +64,7 @@ const toItem = (r: ListRow): BoardListItem => ({
   title: r.title,
   authorName: r.author_name,
   pinned: r.pinned,
+  isPrivate: r.is_private,
   viewCount: r.view_count,
   createdAt: r.created_at,
   comments: r.board_comments[0]?.count ?? 0,
@@ -123,7 +127,7 @@ export async function getPost(id: string): Promise<BoardPost | null> {
   const { data, error } = await supabase
     .from("board_posts")
     .select(
-      "id, board, team, title, content, author_id, author_name, author_team, pinned, view_count, created_at, updated_at, board_attachments(id, name, path, size)",
+      "id, board, team, title, content, author_id, author_name, author_team, pinned, is_private, view_count, created_at, updated_at, board_attachments(id, name, path, size)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -139,6 +143,7 @@ export async function getPost(id: string): Promise<BoardPost | null> {
     authorName: data.author_name,
     authorTeam: data.author_team,
     pinned: data.pinned,
+    isPrivate: data.is_private,
     viewCount: data.view_count,
     createdAt: data.created_at,
     updatedAt: data.updated_at,

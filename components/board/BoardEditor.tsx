@@ -44,13 +44,15 @@ export function BoardEditor({
   boards: { key: BoardKey; label: string; group: string }[];
   initialBoard: BoardKey;
   canPin: boolean;
-  post: { id: string; title: string; content: string; pinned: boolean; files: BoardFile[] } | null;
+  post: { id: string; title: string; content: string; pinned: boolean; isPrivate: boolean; files: BoardFile[] } | null;
 }) {
   const router = useRouter();
   const [board, setBoard] = useState(initialBoard);
   const [title, setTitle] = useState(post?.title ?? "");
   const [content, setContent] = useState(post?.content ?? "");
   const [pinned, setPinned] = useState(post?.pinned ?? false);
+  const [isPrivate, setIsPrivate] = useState(post?.isPrivate ?? false);
+  const [notify, setNotify] = useState(true);
   const [removed, setRemoved] = useState<string[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -145,7 +147,7 @@ export function BoardEditor({
     try {
       const newFiles = await uploadFiles();
       setStatus("저장 중");
-      const result = await savePost({ id: post?.id, board, title, content, pinned, newFiles, removedFileIds: removed });
+      const result = await savePost({ id: post?.id, board, title, content, pinned, isPrivate, notify, newFiles, removedFileIds: removed });
       if (!result.ok) throw new Error(result.message);
       saved.current = true;
       if (draftId) changeDrafts(loadDrafts(userId).filter((d) => d.id !== draftId));
@@ -268,16 +270,37 @@ export function BoardEditor({
 
       <DocumentEditor value={content} onChange={setContent} uploadImage={uploadImage} />
 
-      {canPin && (
-        <div className="mt-3">
+      <div className="mt-3">
+        <Row label="공개 설정">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm sm:pt-2" role="radiogroup" aria-label="공개 설정">
+            <label className="flex items-center gap-2">
+              <input type="radio" name="visibility" className="accent-brine" checked={!isPrivate} onChange={() => setIsPrivate(false)} />
+              공개
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="radio" name="visibility" className="accent-brine" checked={isPrivate} onChange={() => setIsPrivate(true)} />
+              비공개
+            </label>
+            {isPrivate && <span className="text-muted">작성자와 관리자만 볼 수 있습니다.</span>}
+          </div>
+        </Row>
+        {canPin && (
           <Row label="공지로 등록">
             <label className="flex w-fit items-center gap-2 text-sm sm:pt-2">
               <input type="checkbox" className="accent-brine" checked={pinned} onChange={(e) => setPinned(e.target.checked)} />
               목록 맨 위에 고정
             </label>
           </Row>
-        </div>
-      )}
+        )}
+        {!post && (
+          <Row label="알림">
+            <label className={`flex w-fit items-center gap-2 text-sm sm:pt-2 ${isPrivate ? "text-muted" : ""}`}>
+              <input type="checkbox" className="accent-brine" checked={notify && !isPrivate} disabled={isPrivate} onChange={(e) => setNotify(e.target.checked)} />
+              {isPrivate ? "비공개 글은 알림을 보내지 않습니다" : "볼 수 있는 직원에게 그룹웨어 알림 보내기"}
+            </label>
+          </Row>
+        )}
+      </div>
 
       {error && (
         <p className="mt-3 text-center text-sm text-crimsond" role="alert">
