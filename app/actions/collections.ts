@@ -7,6 +7,7 @@ import {
   type CustomerLedger,
   type YerpCorpCode,
 } from "@/lib/yerp/collections";
+import { assertMenuAccess } from "@/lib/auth/menu-access";
 
 export type CollectionsData = {
   rows: CustomerCollection[];
@@ -21,6 +22,7 @@ export async function getCollectionsData(input: {
   endDate: string;
   search?: string;
 }): Promise<CollectionsData> {
+  await assertMenuAccess("/collections");
   const rows = await getCollectionsByCustomer({
     corpCode: input.corpCode,
     startDate: input.startDate,
@@ -41,5 +43,6 @@ export async function getCustomerLedgerData(input: {
   startDate: string;
   endDate: string;
 }): Promise<CustomerLedger> {
+  await assertMenuAccess("/collections");
   return getCustomerLedger(input);
 }

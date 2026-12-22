@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { EXECUTIVE_CORPS, type ExecutiveCorpCode } from "@/lib/yerp/executive-corps";
 import { getSalesTotalByCorp, getSalesByCustomer, type ExecutiveCustomerSales } from "@/lib/yerp/executive-sales";
 import { getTaepyeongSogeumProduction } from "@/lib/yerp/executive-production";
+import { hasMenuAccess } from "@/lib/auth/menu-access";
 import type { YeomjeonProductionSnapshot } from "@/lib/executive/parse-yeomjeon-production";
 import type { YeomjeonSalesBreakdownSnapshot } from "@/lib/executive/parse-yeomjeon-sales-breakdown";
 
@@ -70,10 +71,6 @@ async function getSelf(supabase: Awaited<ReturnType<typeof createClient>>) {
   if (!profile) return null;
 
   return { userId: user.id, tenantId: profile.tenant_id as string, team: profile.team as string, role: profile.role as string };
-}
-
-function canViewReport(team: string, role: string) {
-  return role === "admin" || team === "임원실";
 }
 
 type TargetLookup = {
@@ -368,7 +365,7 @@ export type WeeklyReportData = {
 export async function getWeeklyReport(weekStartDate: string): Promise<WeeklyReportData | null> {
   const supabase = await createClient();
   const self = await getSelf(supabase);
-  if (!self || !canViewReport(self.team, self.role)) return null;
+  if (!self || !(await hasMenuAccess("/executive/report"))) return null;
 
   const weekEndDate = addDays(weekStartDate, 6);
   // "월간" 표시 기준은 그 주의 마지막 날(일요일)이 속한 달이다 — 8/31(월)~9/6(일)처럼 주가
@@ -531,7 +528,7 @@ export type RangeActualsReport = {
 export async function getRangeActualsReport(rangeStart: string, rangeEnd: string): Promise<RangeActualsReport | null> {
   const supabase = await createClient();
   const self = await getSelf(supabase);
-  if (!self || !canViewReport(self.team, self.role)) return null;
+  if (!self || !(await hasMenuAccess("/executive/report"))) return null;
 
   const startYmd = toYmd(rangeStart);
   const endYmd = toYmd(rangeEnd);
@@ -597,7 +594,13 @@ export async function getComments(weekStartDate: string): Promise<WeeklyComment[
   const supabase = await createClient();
   const self = await getSelf(supabase);
   if (!self) return [];
-  if (self.role !== "admin" && self.team !== "임원실" && self.team !== "전략기획실") return [];
+  if (
+    self.role !== "admin" &&
+    self.team !== "임원실" &&
+    self.team !== "전략기획실" &&
+    !(await hasMenuAccess("/executive/report"))
+  )
+    return [];
 
   const { data } = await supabase
     .from("executive_weekly_comments")
@@ -644,7 +647,7 @@ export async function postComment(weekStartDate: string, body: string): Promise<
 export async function getYeomjeonProductionSnapshot(): Promise<YeomjeonProductionSnapshot | null> {
   const supabase = await createClient();
   const self = await getSelf(supabase);
-  if (!self || !canViewReport(self.team, self.role)) return null;
+  if (!self || !(await hasMenuAccess("/executive/report"))) return null;
 
   const { data } = await supabase
     .from("executive_taepyeong_yeomjeon_production_snapshot")
@@ -660,7 +663,7 @@ export async function getYeomjeonProductionSnapshot(): Promise<YeomjeonProductio
 export async function getYeomjeonSalesBreakdown(): Promise<YeomjeonSalesBreakdownSnapshot | null> {
   const supabase = await createClient();
   const self = await getSelf(supabase);
-  if (!self || !canViewReport(self.team, self.role)) return null;
+  if (!self || !(await hasMenuAccess("/executive/report"))) return null;
 
   const { data } = await supabase
     .from("executive_taepyeong_yeomjeon_sales_breakdown_snapshot")

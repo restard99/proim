@@ -1,17 +1,14 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { hasMenuAccess } from "@/lib/auth/menu-access";
 import { getProductionByCategory, type ProductionByCategoryResult } from "@/lib/yerp/production-output";
 
 export async function getProductionByCategoryData(params: {
   startDate: string;
   endDate: string;
 }): Promise<ProductionByCategoryResult> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { byCategory: [], unweightedItems: [] };
+  // 생산일지 화면의 공정별 생산량 집계 — 그 화면을 볼 수 있는 사람만 Y-ERP를 조회한다.
+  if (!(await hasMenuAccess("/production-logs"))) return { byCategory: [], unweightedItems: [] };
 
   return getProductionByCategory(params);
 }
