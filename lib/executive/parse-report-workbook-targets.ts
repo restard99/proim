@@ -105,7 +105,7 @@ function findAsOfDate(ws: ExcelJS.Worksheet): string | null {
 
 // dateCol(보통 B열)에 값이 있는 모든 행을 스캔해서, blockStartCol부터 시작하는 12칸짜리
 // 블록에서 그 행에 실제로 채워진 주간계획/월간계획을 전부 모은다. 실적은 이제 이 워크북이
-// 아니라 섬들채 POS 원시 판매 데이터 업로드(매출업로드)에서 가져온다 — 계획과 실적의 출처를
+// 아니라 섬들채 매출 DB(OKPOS_DB)에서 가져온다 — 계획과 실적의 출처를
 // 분리해 서로 다른 담당자가 각자의 자료를 올려도 섞이지 않게 한다.
 function readDailyPlanSeries(
   ws: ExcelJS.Worksheet,

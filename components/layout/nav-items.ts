@@ -195,9 +195,9 @@ export function canViewExecutive(team: string | null | undefined, role: string |
   return team === "임원실";
 }
 
-// 매출현황(섬들채 현황판 + POS 엑셀 업로드): 기본은 관리자만 — 섬들채 담당자 중 지정한 사람은 "게시판
+// 매출현황(섬들채 현황판): 기본은 관리자만 — 섬들채 담당자 중 지정한 사람은 "게시판
 // 권한" 화면에서 개인별로 추가 허용해서 쓴다(팀 전체에게 여는 화면이 아니라 개인 지정용).
-export function canUploadSeomdeulchaeSales(team: string | null | undefined, role: string | null | undefined): boolean {
+export function canViewSeomdeulchaeSales(team: string | null | undefined, role: string | null | undefined): boolean {
   return role === "admin";
 }
 
@@ -229,7 +229,7 @@ export const BUSINESS_MENU_ITEMS: BusinessMenuEntry[] = [
   {
     item: SEOMDEULCHAE_SALES_UPLOAD_NAV_ITEMS[0],
     group: "섬들채",
-    check: canUploadSeomdeulchaeSales,
+    check: canViewSeomdeulchaeSales,
     grantable: true,
   },
 ];

@@ -181,3 +181,46 @@ export async function getOkposSales(from: string, to: string): Promise<OkposSale
     months: months.map((r) => ({ month: str(r.YM), shop: str(r.SHOP), net: num(r.NET), free: num(r.FREE) })),
   };
 }
+
+// 주간업무보고 6페이지(섬들채 매출)가 쓰는 집계. 매출현황판과 같은 자료·같은 기준(실매출액)이다.
+// 업장 이름은 매출 목표(executive_seomdeulchae_unit_target)에 쓰는 이름에 맞춘다.
+export const OKPOS_MUSEUM_UNIT = "박물관";
+const UNIT_BY_SHOP: Record<string, string> = {
+  B38129: "소금가게",
+  B38367: "택배/쇼핑몰",
+  B38361: "소금아이스크림",
+  B38365: "해양힐링센터",
+  B38362: "카라반",
+  B38363: "소금항카페",
+  B38366: OKPOS_MUSEUM_UNIT,
+};
+const MUSEUM_SHOP = "B38366"; // 별도 법인이라 상품 순위에서 뺀다
+
+export async function getOkposNetByUnit(from: string, to: string): Promise<Map<string, number>> {
+  const rows = await yerpQuery<Row>(
+    `SELECT SHOP_CD, SUM(DCM_SALE_AMT) AS NET
+     FROM OKPOS_DB.dbo.S_DAY_TAX
+     WHERE SALE_DATE BETWEEN @from AND @to
+     GROUP BY SHOP_CD`,
+    { from, to },
+  );
+  return new Map(rows.flatMap((r) => (UNIT_BY_SHOP[str(r.SHOP_CD)] ? [[UNIT_BY_SHOP[str(r.SHOP_CD)], num(r.NET)] as const] : [])));
+}
+
+export type OkposProductTotal = { productCode: string; productName: string; qty: number; amount: number };
+
+export async function getOkposProductTotals(from: string, to: string): Promise<Map<string, OkposProductTotal>> {
+  const rows = await yerpQuery<Row>(
+    `SELECT PROD_CD, MAX(PROD_NM) AS PROD_NM, SUM(SALE_QTY) AS QTY, SUM(DCM_SALE_AMT) AS NET
+     FROM OKPOS_DB.dbo.V_SALES_LINE
+     WHERE SALE_DATE BETWEEN @from AND @to AND SHOP_CD <> @museum
+     GROUP BY PROD_CD`,
+    { from, to, museum: MUSEUM_SHOP },
+  );
+  return new Map(
+    rows.map((r) => {
+      const code = str(r.PROD_CD);
+      return [code, { productCode: code, productName: str(r.PROD_NM) || code, qty: num(r.QTY), amount: num(r.NET) }];
+    }),
+  );
+}
