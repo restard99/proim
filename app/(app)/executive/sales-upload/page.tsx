@@ -31,7 +31,7 @@ export default async function SeomdeulchaeSalesUploadPage() {
         <p className="rb-eyebrow">섬들채</p>
         <h1>매출현황</h1>
       </header>
-      <div className="max-w-[1480px] space-y-5 px-5 py-8 lg:px-8">
+      <div className="max-w-[1480px] rb-body space-y-5">
         {sales.ok ? (
           <SeomdeulchaeSalesDashboard initial={sales.data} />
         ) : (

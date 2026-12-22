@@ -9,15 +9,15 @@ const MUSEUM = "B38366"; // ERP상 별도 법인(증도태평소금전시장)이
 const MALL = "B38367"; // 주문을 하루 단위로 몰아 입력해 영수증 수·객단가가 의미 없다
 const SHOPS = [
   { code: "B38129", name: "소금가게", color: "#14283a" },
-  { code: "B38361", name: "아이스크림 가게", color: "#b0627a" },
-  { code: "B38363", name: "소금항카페", color: "#a9cbdc" },
-  { code: "B38365", name: "힐링스파", color: "#3f8f86" },
-  { code: "B38362", name: "카라반", color: "#c9a45c" },
-  { code: MALL, name: "온라인쇼핑몰", color: "#2a6f9e" },
-  { code: MUSEUM, name: "소금박물관", color: "#9aa5ad" },
+  { code: "B38361", name: "아이스크림 가게", color: "#8b2942" },
+  { code: "B38363", name: "소금항카페", color: "#72bcb4" },
+  { code: "B38365", name: "힐링스파", color: "#635181" },
+  { code: "B38362", name: "카라반", color: "#d49b40" },
+  { code: MALL, name: "온라인쇼핑몰", color: "#1e6b72" },
+  { code: MUSEUM, name: "소금박물관", color: "#ce6847" },
 ];
-const TAX_COLOR = "#2a6f9e";
-const FREE_COLOR = "#a9cbdc";
+const TAX_COLOR = "var(--rb-tax)";
+const FREE_COLOR = "var(--rb-free)";
 
 type TaxFilter = "all" | "taxed" | "free";
 type SortKey = "name" | "qty" | "net" | "discount" | "vat";
@@ -151,7 +151,7 @@ export function SeomdeulchaeSalesDashboard({ initial }: { initial: OkposSales })
   return (
     <div className="space-y-5">
       <form
-        className="rb-card flex flex-wrap items-center gap-2 text-sm"
+        className="rb-card rb-filters flex flex-wrap items-center gap-2 text-sm"
         onSubmit={(e) => {
           e.preventDefault();
           load({ from: toYmd(from), to: toYmd(to) });
@@ -160,7 +160,7 @@ export function SeomdeulchaeSalesDashboard({ initial }: { initial: OkposSales })
         <input type="date" aria-label="시작일" required value={from} min={toInput(data.minDate)} max={toInput(maxDate)} onChange={(e) => setFrom(e.target.value)} className="rounded-md border border-mist px-3 py-2" />
         ~
         <input type="date" aria-label="종료일" required value={to} min={toInput(data.minDate)} max={toInput(maxDate)} onChange={(e) => setTo(e.target.value)} className="rounded-md border border-mist px-3 py-2" />
-        <button type="submit" disabled={isPending} className="rounded-full bg-brine px-5 py-2 font-bold text-white disabled:opacity-50">
+        <button type="submit" disabled={isPending} className="rounded-md bg-brine px-5 py-2 font-bold text-white disabled:opacity-50">
           {isPending ? "조회 중…" : "조회"}
         </button>
         {presets.map((p) => (
@@ -218,7 +218,7 @@ export function SeomdeulchaeSalesDashboard({ initial }: { initial: OkposSales })
         {kpis.map((k) => (
           <div key={k.label} className={k.strong ? "on" : undefined}>
             <span>{k.label}</span>
-            <b>{k.value}</b>
+            <b className={k.value.startsWith("-") && k.value !== "-" ? "rb-negative" : undefined}>{k.value}</b>
             <small>{k.desc}</small>
           </div>
         ))}
@@ -227,7 +227,7 @@ export function SeomdeulchaeSalesDashboard({ initial }: { initial: OkposSales })
       <section className="rb-card">
         <ReportTitle title="업장별 과세·면세 매출 [단위: 원]" />
         <div className="overflow-x-auto">
-          <table className="grid-table rb-dense min-w-[1160px]">
+          <table className="grid-table rb-dense">
             <thead>
               <tr>
                 <th className="text-left">업장</th>
@@ -253,9 +253,9 @@ export function SeomdeulchaeSalesDashboard({ initial }: { initial: OkposSales })
                 return (
                   <tr key={s.code}>
                     <td className="font-sans">{s.name}</td>
-                    <td>{won(ownTaxed)}</td>
+                    <td className={(ownTaxed ?? 0) < 0 ? "text-crimsond" : undefined}>{won(ownTaxed)}</td>
                     <td>{won(ownNet - ownTaxed)}</td>
-                    <td className="font-bold">{won(ownNet)}</td>
+                    <td className={ownNet < 0 ? "font-bold text-crimsond" : "font-bold"}>{won(ownNet)}</td>
                     <td>
                       <TaxBar taxed={ownTaxed} amount={ownNet} />
                     </td>
@@ -270,16 +270,16 @@ export function SeomdeulchaeSalesDashboard({ initial }: { initial: OkposSales })
               })}
               <tr className="total-row">
                 <td className="font-sans">합계</td>
-                <td>{won(taxed)}</td>
-                <td>{won(free)}</td>
+                <td className={(taxed ?? 0) < 0 ? "text-crimsond" : undefined}>{won(taxed)}</td>
+                <td className={(free ?? 0) < 0 ? "text-crimsond" : undefined}>{won(free)}</td>
                 <td>{won(taxed + free)}</td>
                 <td>
                   <TaxBar taxed={taxed} amount={taxed + free} />
                 </td>
                 <td>{taxed + free ? "100%" : "-"}</td>
-                <td>{won(vat)}</td>
+                <td className={(vat ?? 0) < 0 ? "text-crimsond" : undefined}>{won(vat)}</td>
                 <td>{won(total(days, (d) => d.discount))}</td>
-                <td>{won(bills)}</td>
+                <td className={(bills ?? 0) < 0 ? "text-crimsond" : undefined}>{won(bills)}</td>
                 <td>{bills ? won(billNet / bills) : "-"}</td>
                 <td>{share(costAmount, costSales)}</td>
               </tr>
@@ -383,11 +383,11 @@ export function SeomdeulchaeSalesDashboard({ initial }: { initial: OkposSales })
                     </span>
                   </td>
                   <td>{p.taxed ? "과세" : "면세"}</td>
-                  <td>{won(p.qty)}</td>
-                  <td className="font-bold">{won(p.net)}</td>
+                  <td className={(p.qty ?? 0) < 0 ? "text-crimsond" : undefined}>{won(p.qty)}</td>
+                  <td className={p.net < 0 ? "font-bold text-crimsond" : "font-bold"}>{won(p.net)}</td>
                   <td>{share(p.net, net)}</td>
-                  <td>{won(p.discount)}</td>
-                  <td>{won(p.vat)}</td>
+                  <td className={(p.discount ?? 0) < 0 ? "text-crimsond" : undefined}>{won(p.discount)}</td>
+                  <td className={(p.vat ?? 0) < 0 ? "text-crimsond" : undefined}>{won(p.vat)}</td>
                 </tr>
               ))}
             </tbody>
@@ -411,7 +411,7 @@ function TaxBar({ taxed, amount }: { taxed: number; amount: number }) {
   const width = amount > 0 ? Math.min(100, Math.max(0, (taxed / amount) * 100)) : 0;
   return (
     <div
-      className="flex h-3 overflow-hidden rounded bg-[#eef1f4]"
+      className="flex h-3 overflow-hidden rounded bg-[#efeae1]"
       title={`과세 ${share(taxed, amount)} · 면세 ${share(amount - taxed, amount)}`}
     >
       {amount > 0 && (
@@ -468,12 +468,12 @@ function PayTable({
 
   const cells = (r: OkposPayRow) => (
     <>
-      <td>{won(r.count)}</td>
-      <td>{won(r.canceled)}</td>
-      <td className="font-bold">{won(r.amount)}</td>
-      <td>{won(r.taxed)}</td>
+      <td className={(r.count ?? 0) < 0 ? "text-crimsond" : undefined}>{won(r.count)}</td>
+      <td className={(r.canceled ?? 0) < 0 ? "text-crimsond" : undefined}>{won(r.canceled)}</td>
+      <td className={r.amount < 0 ? "font-bold text-crimsond" : "font-bold"}>{won(r.amount)}</td>
+      <td className={(r.taxed ?? 0) < 0 ? "text-crimsond" : undefined}>{won(r.taxed)}</td>
       <td>{won(r.taxed - r.vat)}</td>
-      <td>{won(r.vat)}</td>
+      <td className={(r.vat ?? 0) < 0 ? "text-crimsond" : undefined}>{won(r.vat)}</td>
       <td>{won(r.amount - r.taxed)}</td>
       <td>
         <TaxBar taxed={r.taxed} amount={r.amount} />
@@ -489,7 +489,7 @@ function PayTable({
         <p className="py-4 text-sm text-muted">{empty}</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="grid-table rb-dense min-w-[1160px]">
+          <table className="grid-table rb-dense">
             <thead>
               <tr>
                 <th className="text-left">{head}</th>
@@ -563,36 +563,38 @@ function StackedBars({
   const y = (v: number) => height - bottom - (v / max) * (height - bottom - top);
 
   return (
-    <svg viewBox={`0 0 ${W} ${height}`} className="block w-full" role="img" aria-label="누적 막대 차트">
-      {[0, 0.25, 0.5, 0.75, 1].map((r) => (
-        <g key={r}>
-          <line x1={left} x2={W} y1={y(max * r)} y2={y(max * r)} stroke={r === 0 ? "#212529" : "#eef1f4"} />
-          <text x={left - 8} y={y(max * r) + 4} fontSize={12} textAnchor="end" fill="#6b7684">
-            {short(max * r)}
-          </text>
-        </g>
-      ))}
-      {labels.map((label, i) => {
-        const parts = series.map((s) => ({ name: s.name, color: s.color, v: Math.max(0, s.values[i]) })).filter((p) => p.v > 0);
-        const tooltip = [`${label} ${won(totals[i])}원`, ...parts.map((p) => `${p.name} ${won(p.v)}원`)].join("\n");
-        return (
-          <g key={label}>
-            <title>{tooltip}</title>
-            <rect x={left + i * slot} y={top} width={slot} height={height - bottom - top} fill="transparent" />
-            {parts.map((p, k) => {
-              const base = total(parts.slice(0, k), (b) => b.v);
-              return (
-                <rect key={p.name} x={left + i * slot + slot * 0.17} width={slot * 0.66} y={y(base + p.v)} height={y(base) - y(base + p.v)} fill={p.color} />
-              );
-            })}
-            {i % every === 0 && (
-              <text x={left + i * slot + slot / 2} y={height - 8} fontSize={12} textAnchor="middle" fill="#6b7684">
-                {label}
-              </text>
-            )}
+    <div className="overflow-x-auto">
+      <svg viewBox={`0 0 ${W} ${height}`} className={W === 1280 ? "block w-full min-w-[720px]" : "block w-full min-w-[460px]"} role="img" aria-label="누적 막대 차트">
+        {[0, 0.25, 0.5, 0.75, 1].map((r) => (
+          <g key={r}>
+            <line x1={left} x2={W} y1={y(max * r)} y2={y(max * r)} stroke={r === 0 ? "#14283a" : "#efeae1"} />
+            <text x={left - 8} y={y(max * r) + 4} fontSize={12} textAnchor="end" fill="#50616b">
+              {short(max * r)}
+            </text>
           </g>
-        );
-      })}
-    </svg>
+        ))}
+        {labels.map((label, i) => {
+          const parts = series.map((s) => ({ name: s.name, color: s.color, v: Math.max(0, s.values[i]) })).filter((p) => p.v > 0);
+          const tooltip = [`${label} ${won(totals[i])}원`, ...parts.map((p) => `${p.name} ${won(p.v)}원`)].join("\n");
+          return (
+            <g key={label}>
+              <title>{tooltip}</title>
+              <rect x={left + i * slot} y={top} width={slot} height={height - bottom - top} fill="transparent" />
+              {parts.map((p, k) => {
+                const base = total(parts.slice(0, k), (b) => b.v);
+                return (
+                  <rect key={p.name} x={left + i * slot + slot * 0.17} width={slot * 0.66} y={y(base + p.v)} height={y(base) - y(base + p.v)} fill={p.color} />
+                );
+              })}
+              {i % every === 0 && (
+                <text x={left + i * slot + slot / 2} y={height - 8} fontSize={12} textAnchor="middle" fill="#50616b">
+                  {label}
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
   );
 }
