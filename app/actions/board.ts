@@ -36,6 +36,8 @@ export async function savePost(input: {
   title: string;
   content: string;
   pinned: boolean;
+  isPrivate: boolean;
+  notify: boolean; // 새 글일 때만 쓴다
   newFiles: NewFile[];
   removedFileIds: string[];
 }): Promise<{ ok: true; id: string; warning?: string } | Fail> {
@@ -48,10 +50,10 @@ export async function savePost(input: {
   if (input.newFiles.length > MAX_FILES) return { ok: false, message: `첨부파일은 ${MAX_FILES}개까지 가능합니다.` };
 
   const supabase = await createClient();
-  const values = { title, content: input.content, pinned: input.pinned };
+  const values = { title, content: input.content, pinned: input.pinned, is_private: input.isPrivate };
   const { data, error } = input.id
     ? await supabase.from("board_posts").update(values).eq("id", input.id).select("id").maybeSingle()
-    : await supabase.from("board_posts").insert({ board: input.board, ...values }).select("id").single();
+    : await supabase.from("board_posts").insert({ board: input.board, notify: input.notify, ...values }).select("id").single();
   if (error?.code === "42501" || (!error && !data)) return { ok: false, message: "이 게시판에 글을 쓰거나 고칠 권한이 없습니다." };
   if (error || !data) {
     console.error("savePost", error?.message);

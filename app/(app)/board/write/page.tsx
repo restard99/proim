@@ -33,7 +33,7 @@ export default async function BoardWritePage({
         }))}
         initialBoard={initialBoard}
         canPin={canPin(viewer.role)}
-        post={post && { id: post.id, title: post.title, content: post.content, pinned: post.pinned, files: post.files }}
+        post={post && { id: post.id, title: post.title, content: post.content, pinned: post.pinned, isPrivate: post.isPrivate, files: post.files }}
       />
     </div>
   );

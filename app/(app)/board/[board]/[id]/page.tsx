@@ -25,6 +25,7 @@ export default async function BoardPostPage({ params }: { params: Promise<{ boar
         </Link>
         <h1 className="mt-3 break-words text-[22px] font-bold leading-snug">
           {post.pinned && <span className="mr-2 inline-block rounded bg-brine px-2 py-0.5 align-middle text-xs font-semibold text-white">고정</span>}
+          {post.isPrivate && <span className="mr-2 inline-block rounded bg-[#e3e8eb] px-2 py-0.5 align-middle text-xs font-semibold">비공개</span>}
           {post.title}
         </h1>
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-inktext pb-4 text-sm text-muted">
