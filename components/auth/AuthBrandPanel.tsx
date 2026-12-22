@@ -16,6 +16,8 @@ export function AuthBrandPanel({ headline, tagline, className = "" }: AuthBrandP
     <aside
       className={`hidden lg:flex lg:w-[42%] relative flex-col justify-between overflow-hidden bg-ink text-salt px-12 py-10 ${className}`}
     >
+      {/* 이 문구에만 쓰는 명조 글꼴. 받지 못해도 기본 명조로 보인다. */}
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/song-myung@5.3.2/index.css" precedence="default" />
       <div className="saltpan-grid" aria-hidden="true">
         {Array.from({ length: 30 }, (_, i) => (
           <div key={i} className={`saltpan-cell${GLOW_CELLS.has(i) ? " glow" : ""}`} />
