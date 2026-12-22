@@ -120,6 +120,42 @@ body {
   font-weight: 600;
 }
 
+/* FEAT-025: 메모장 */
+.memo-rte {
+  min-height: 72px;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.memo-rte ul,
+.memo-rte ol {
+  padding-left: 1.3em;
+}
+.memo-rte ul {
+  list-style: disc;
+}
+.memo-rte ol {
+  list-style: decimal;
+}
+.memo-rte ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+.memo-rte ul[data-type="taskList"] li {
+  display: flex;
+  gap: 7px;
+}
+.memo-rte ul[data-type="taskList"] li > div {
+  min-width: 0;
+  flex: 1;
+}
+.memo-rte ul[data-type="taskList"] input {
+  accent-color: var(--color-brine);
+}
+.memo-rte li[data-checked="true"] > div {
+  color: #6b7075;
+  text-decoration: line-through;
+}
+
 /* FEAT-020: 게시판 편집기와 글 보기 */
 .doc-rte {
   font-size: 15px;
@@ -661,6 +697,47 @@ body {
     flex-shrink: 0;
     background: #eaf3f6;
     padding: 6px 0;
+  }
+  .gw-rightrail {
+    display: none;
+    position: sticky;
+    top: var(--gw-top);
+    height: calc(100vh - var(--gw-top));
+    width: 60px;
+    flex-shrink: 0;
+    background: #eaf3f6;
+    padding: 8px 0;
+  }
+  .gw-memo {
+    position: fixed;
+    inset: var(--gw-top) 0 0 auto;
+    z-index: 35;
+    display: flex;
+    flex-direction: column;
+    width: min(360px, 100vw);
+    border-left: 1px solid var(--color-mist);
+    background: #fafbfc;
+    box-shadow: -8px 0 24px rgba(20, 40, 58, 0.12);
+  }
+  @media (min-width: 1024px) {
+    .gw-rightrail {
+      display: block;
+    }
+    .gw-memo {
+      right: 60px;
+      width: 300px;
+    }
+  }
+  /* 넓은 화면에서는 본문을 가리지 않고 옆으로 밀어낸다 */
+  @media (min-width: 1280px) {
+    .gw-memo {
+      position: sticky;
+      inset: var(--gw-top) auto auto auto;
+      z-index: 1;
+      height: calc(100vh - var(--gw-top));
+      flex-shrink: 0;
+      box-shadow: none;
+    }
   }
   .gw-raillist {
     min-height: 0;

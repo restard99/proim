@@ -8,6 +8,7 @@ import type { NavItem } from "./nav-items";
 import { ICONS, buildShellApps, findCurrent, type ShellApp } from "./groupware-apps";
 import { NotificationBell } from "./NotificationBell";
 import { AppRail } from "./AppRail";
+import { MemoPanel } from "@/components/memo/MemoPanel";
 import { signOut } from "@/app/actions/auth";
 import { stopViewAs } from "@/app/actions/view-as";
 
@@ -235,6 +236,8 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const [memoOpen, setMemoOpen] = useState(false);
+  const canMemo = !isViewingAs; // 다른 직원으로 보는 중에는 그 직원의 메모를 열 수 없다
   const [overlay, setOverlay] = useState<"all" | "mobile" | null>(null);
   const apps = useMemo(() => buildShellApps(businessNavItems, adminNavItems), [businessNavItems, adminNavItems]);
   const { app: current, item: currentItem } = findCurrent(apps, pathname);
@@ -267,11 +270,16 @@ export function AppShell({
             <Icon path={ICONS.menu} />
           </button>
           <Link href="/" aria-label="홈으로" className="shrink-0">
-            <Image src="/logo.png" alt="태평염전 로고" width={403} height={143} className="h-11 w-auto" priority />
+            <Image src="/logo.png" alt="태평염전 로고" width={403} height={143} className="h-9 w-auto sm:h-11" priority />
           </Link>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-0.5 sm:gap-2">
             <MenuSearch apps={apps} />
             <NotificationBell />
+            {canMemo && !memoOpen && (
+              <button type="button" className="gw-iconbtn lg:hidden" aria-label="메모" onClick={() => setMemoOpen(true)}>
+                <Icon path={ICONS.memo} />
+              </button>
+            )}
             {admin && (
               <Link href={admin.href} className="gw-iconbtn" aria-label="관리자 설정" title="관리자 설정">
                 <Icon path={ICONS.gear} />
@@ -282,7 +290,7 @@ export function AppShell({
                 경영업무포털
               </Link>
             )}
-            <Link href="/account" className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-salt" title="내 정보">
+            <Link href="/account" className="flex items-center gap-2 rounded-lg px-1 py-1.5 hover:bg-salt sm:px-2" title="내 정보">
               <span className="gw-avatar h-8 w-8 text-xs">{userName.slice(0, 1)}</span>
               <span className="hidden text-sm font-medium sm:inline">{userName}</span>
             </Link>
@@ -326,6 +334,17 @@ export function AppShell({
           )}
           {children}
         </main>
+        {canMemo && memoOpen && <MemoPanel onClose={() => setMemoOpen(false)} />}
+        {canMemo && (
+          <aside className="gw-rightrail print:hidden" aria-label="빠른 도구">
+            <button type="button" className={`gw-railitem ${memoOpen ? "active" : ""}`} aria-expanded={memoOpen} disabled={memoOpen} title="메모" onClick={() => setMemoOpen(true)}>
+              <span className="gw-railicon">
+                <Icon path={ICONS.memo} />
+              </span>
+              메모
+            </button>
+          </aside>
+        )}
       </div>
 
       {overlay === "all" && <AllMenu apps={apps} onClose={close} />}

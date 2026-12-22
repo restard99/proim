@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { isViewingAs } from "@/lib/view-as-server";
 import { expand, type CalendarEvent, type Occurrence, type Repeat, type Scope } from "./events";
 
 export const FILTERS = { all: "전체 일정", mine: "내 일정", team: "부서 일정", company: "전사 일정" } as const;
@@ -44,11 +45,13 @@ const toEvent = (r: Row, userId: string): CalendarEvent => ({
 // 기간 안의 일정. 볼 수 있는 일정만 조회 정책이 돌려준다. 불러오지 못하면 null.
 export async function getOccurrences(userId: string, from: string, to: string, filter: Filter = "all"): Promise<Occurrence[] | null> {
   const supabase = await createClient();
+  const hidePersonal = await isViewingAs(); // 관리자가 이 직원으로 보는 중이면 개인 일정을 감춘다
   const rows: Row[] = [];
   const PAGE = 1000; // 한 번에 1,000건까지만 돌려주므로 나눠 받는다
   for (let page = 0; ; page++) {
     let query = supabase.from("calendar_events").select(COLUMNS).lte("start_date", to).gte("last_date", from);
     if (filter === "team" || filter === "company") query = query.eq("scope", filter);
+    if (hidePersonal) query = query.neq("scope", "personal");
     const { data, error } = await query.order("start_date").order("id").range(page * PAGE, page * PAGE + PAGE - 1);
     if (error) {
       console.error("getOccurrences", error.message);
@@ -67,8 +70,8 @@ export async function getEvent(userId: string, id: string): Promise<EventDetail 
   const supabase = await createClient();
   const { data, error } = await supabase.from("calendar_events").select(`${COLUMNS}, content`).eq("id", id).maybeSingle();
   if (error) throw new Error("일정을 불러오지 못했습니다.");
-  if (!data) return null;
-  const row = data as unknown as Row;
+  const row = data as unknown as Row | null;
+  if (!row || (row.scope === "personal" && (await isViewingAs()))) return null;
   return {
     ...toEvent(row, userId),
     content: row.content ?? "",

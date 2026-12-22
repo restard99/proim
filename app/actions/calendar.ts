@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { isViewingAs } from "@/lib/view-as-server";
 import { diffDays, isDate, isTime } from "@/lib/calendar/dates";
 import { isRepeat, isScope, type Repeat, type Scope } from "@/lib/calendar/events";
 
@@ -48,6 +49,7 @@ function problem(i: EventInput): string | null {
 export async function saveEvent(input: EventInput): Promise<{ ok: true; id: string; warning?: string } | Fail> {
   const message = problem(input);
   if (message) return { ok: false, message };
+  if (input.scope === "personal" && (await isViewingAs())) return { ok: false, message: "다른 직원으로 보는 중에는 내 일정을 등록할 수 없습니다." };
 
   const supabase = await createClient();
   const values = {

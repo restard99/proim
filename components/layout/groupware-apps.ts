@@ -30,6 +30,7 @@ export const ICONS = {
   gear: "M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9L12 3ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z",
   search: "M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12ZM16 16l4 4",
   close: "M6 6l12 12M18 6 6 18",
+  memo: "M6 4h12a2 2 0 0 1 2 2v8l-6 6H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM20 14h-4a2 2 0 0 0-2 2v4M8 9h8M8 13h3",
   menu: "M4 7h16M4 12h16M4 17h16",
   chart: "M4 20h16M6.5 20v-7h3v7M11 20V5h3v15M15.5 20V9.5h3V20",
   logout: "M10 4H5v16h5M14 8l4 4-4 4M18 12H9",
@@ -89,6 +90,15 @@ export const GROUPWARE_APPS: GroupwareApp[] = [
       },
       { title: "부서 결재함", items: items(["team-drafts", "부서 기안 완료함"], ["team-reference", "부서 참조함"]) },
     ],
+  },
+  {
+    key: "project",
+    label: "프로젝트",
+    icon: "M4 4h6v6H4V4ZM14 4h6v6h-6V4ZM4 14h6v6H4v-6ZM14 14h6v6h-6v-6Z",
+    rail: true,
+    action: "프로젝트 만들기",
+    columns: ["프로젝트", "담당자", "기간", "진행률", "상태"],
+    sections: [{ title: "프로젝트", items: items(["mine", "내 프로젝트"], ["shared", "참여 프로젝트"], ["done", "완료된 프로젝트"]) }],
   },
   {
     key: "schedule",
@@ -165,12 +175,6 @@ export const GROUPWARE_APPS: GroupwareApp[] = [
       { title: "내 휴가", items: items(["status", "내 휴가 현황"], ["history", "신청 내역"]) },
       { title: "부서 휴가", items: items(["team", "부서 휴가 현황"]) },
     ],
-  },
-  {
-    key: "works",
-    label: "Works",
-    icon: "M4 4h6v6H4V4ZM14 4h6v6h-6V4ZM4 14h6v6H4v-6ZM14 14h6v6h-6v-6Z",
-    sections: [{ title: "Works", items: items(["apps", "내 업무 앱"], ["shared", "공유 업무 앱"]) }],
   },
   {
     key: "ai",
