@@ -1,0 +1,13 @@
+// 서버(UTC)와 상관없이 한국 날짜를 쓴다.
+const DATE = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" });
+const DATE_TIME = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+export const kstToday = () => DATE.format(new Date());
+export const kstDateTime = (iso: string) => DATE_TIME.format(new Date(iso));

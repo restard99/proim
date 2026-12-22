@@ -1,145 +1,213 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { NAV_ITEMS, type NavItem } from "./nav-items";
+import { usePathname, useRouter } from "next/navigation";
+import type { NavItem } from "./nav-items";
+import { ICONS, buildShellApps, findCurrent, type ShellApp } from "./groupware-apps";
 import { signOut } from "@/app/actions/auth";
 import { stopViewAs } from "@/app/actions/view-as";
 
-function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname.startsWith(href);
-}
+// 화면 안에 제목이 없는 기존 업무 화면은 셸이 제목을 대신 보여준다.
+const SHELL_TITLED = [
+  "/worklog",
+  "/sales",
+  "/collections",
+  "/inventory",
+  "/disbursements",
+  "/production-requests",
+  "/production-logs",
+  "/production-material-inventory",
+  "/admin/view-as",
+];
 
-function LogoBadge() {
+function Icon({ path, className = "h-5 w-5" }: { path: string; className?: string }) {
   return (
-    <span className="inline-flex items-center rounded-md bg-white px-4 py-0 shadow-sm shadow-black/20 w-fit">
-      <Image src="/logo.png" alt="태평염전 로고" width={403} height={143} className="h-14 w-auto" />
-    </span>
-  );
-}
-
-function NavLinkRow({
-  item,
-  active,
-  onNavigate,
-  showTeamBadge,
-}: {
-  item: NavItem;
-  active: boolean;
-  onNavigate?: () => void;
-  showTeamBadge?: boolean;
-}) {
-  return (
-    <Link
-      href={item.href}
-      onClick={onNavigate}
-      className={`nav-link flex items-center gap-3 rounded-lg pl-3 pr-2 py-2 text-sm font-medium ${active ? "active" : ""}`}
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
     >
-      <span className="nav-accent" />
-      <span className="nav-icon-wrap">
-        <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-          <path d={item.iconPath} fillRule={item.evenOdd ? "evenodd" : undefined} clipRule={item.evenOdd ? "evenodd" : undefined} />
-        </svg>
-      </span>
-      <span className="min-w-0 flex-1 truncate">{item.label}</span>
-      {showTeamBadge && item.team && (
-        <span className="shrink-0 rounded bg-black/25 px-1.5 py-0.5 text-[10px] font-medium text-salt/60">
-          {item.team}
-        </span>
-      )}
-    </Link>
+      <path d={path} />
+    </svg>
   );
 }
 
-function NavLinks({
-  pathname,
-  businessNavItems,
-  adminNavItems,
-  userTeam,
-  isAdmin,
-  onNavigate,
-}: {
-  pathname: string;
-  businessNavItems: NavItem[];
-  adminNavItems: NavItem[];
-  userTeam: string;
-  isAdmin: boolean;
-  onNavigate?: () => void;
-}) {
+function SoonTag() {
+  return <span className="gw-soon">준비 중</span>;
+}
+
+function SidePanel({ app, currentHref, onNavigate }: { app: ShellApp; currentHref?: string; onNavigate?: () => void }) {
   return (
-    <nav className="flex-1 px-6 py-6 space-y-1">
-      <p className="px-1 pb-2 text-[11px] font-semibold uppercase tracking-wider text-salt/30">메뉴</p>
-      {NAV_ITEMS.map((item) => (
-        <NavLinkRow key={item.href} item={item} active={isActive(pathname, item.href)} onNavigate={onNavigate} />
-      ))}
-      {businessNavItems.length > 0 && (
-        <>
-          <p className="px-1 pb-2 pt-4 text-[11px] font-semibold uppercase tracking-wider text-salt/30">{userTeam}</p>
-          {businessNavItems.map((item) => (
-            <NavLinkRow
-              key={item.href}
-              item={item}
-              active={isActive(pathname, item.href)}
-              onNavigate={onNavigate}
-              showTeamBadge={isAdmin}
-            />
-          ))}
-        </>
+    <>
+      <h2 className="px-5 pt-5 text-lg font-bold text-inktext">{app.label}</h2>
+      {app.action && (
+        <div className="px-5 pt-4">
+          <button type="button" className="gw-action" disabled title="준비 중인 기능입니다">
+            {app.action}
+          </button>
+        </div>
       )}
-      {adminNavItems.length > 0 && (
-        <>
-          <p className="px-1 pb-2 pt-4 text-[11px] font-semibold uppercase tracking-wider text-salt/30">관리자</p>
-          {adminNavItems.map((item) => (
-            <NavLinkRow key={item.href} item={item} active={isActive(pathname, item.href)} onNavigate={onNavigate} />
-          ))}
-        </>
-      )}
-    </nav>
+      <nav className="px-3 pb-8 pt-3" aria-label={`${app.label} 하위 메뉴`}>
+        {app.sections.map((section) => (
+          <div key={section.title} className="mt-3">
+            <p className="px-2 py-1 text-[13px] font-bold text-inktext">{section.title}</p>
+            {section.items.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={onNavigate}
+                aria-current={item.href === currentHref ? "page" : undefined}
+                className="gw-sub"
+              >
+                <span className="min-w-0 truncate">{item.label}</span>
+                {!item.ready && <SoonTag />}
+              </Link>
+            ))}
+          </div>
+        ))}
+      </nav>
+    </>
   );
 }
 
-function ProfileFooter({
-  userName,
-  userTeam,
-  onNavigate,
-}: {
-  userName: string;
-  userTeam: string;
-  onNavigate?: () => void;
-}) {
+function AllMenu({ apps, onClose }: { apps: ShellApp[]; onClose: () => void }) {
+  const [query, setQuery] = useState("");
+  const [readyOnly, setReadyOnly] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const match = (a: ShellApp) =>
+    (!readyOnly || a.ready) &&
+    (a.label + a.sections.flatMap((s) => s.items.map((i) => i.label)).join(" ")).toLowerCase().includes(query.trim().toLowerCase());
+  const portal = apps.filter((a) => a.key !== "erp" && a.key !== "admin" && match(a));
+  const erp = apps.find((a) => a.key === "erp");
+  const admin = apps.find((a) => a.key === "admin");
+
   return (
-    <div className="mx-3 mb-3 flex items-center gap-1">
-      <Link
-        href="/account"
-        onClick={onNavigate}
-        className="flex flex-1 min-w-0 items-center gap-3 rounded-lg px-3 py-3 transition-colors hover:bg-white/5"
-      >
-        <div className="h-8 w-8 rounded-full bg-white/10 ring-1 ring-white/15 flex items-center justify-center text-xs font-medium shrink-0">
-          {userName.slice(0, 1)}
+    <div className="fixed inset-x-0 bottom-0 top-[var(--gw-top)] z-40 flex" role="dialog" aria-modal="true" aria-label="전체 메뉴">
+      <div className="flex w-full max-w-[800px] flex-col overflow-y-auto bg-white shadow-xl">
+        <div className="flex flex-wrap items-center gap-3 border-b border-mist px-5 py-3">
+          <button type="button" className="gw-iconbtn" onClick={onClose} aria-label="전체 메뉴 닫기">
+            <Icon path={ICONS.close} />
+          </button>
+          <h2 className="font-bold">전체 메뉴</h2>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" className="accent-brine" checked={readyOnly} onChange={(e) => setReadyOnly(e.target.checked)} />
+            사용 가능한 메뉴만 보기
+          </label>
+          <input
+            type="search"
+            className="gw-input ml-auto w-full sm:w-48"
+            placeholder="메뉴 검색"
+            aria-label="전체 메뉴에서 검색"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
         </div>
-        <div className="min-w-0 text-left">
-          <p className="text-sm font-medium text-salt truncate">{userName}</p>
-          <p className="text-xs text-salt/50 truncate">{userTeam}</p>
+        <div className="grid flex-1 content-start gap-x-6 gap-y-8 p-5 sm:grid-cols-[1.5fr_1fr]">
+          <section>
+            <h3 className="mb-3 text-sm font-bold">임직원포털</h3>
+            <div className="grid grid-cols-2 gap-1">
+              {portal.map((a) => (
+                <Link key={a.key} href={a.href} onClick={onClose} className="gw-allitem">
+                  <span className="gw-allicon">
+                    <Icon path={a.icon} className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0 truncate">{a.label}</span>
+                  {!a.ready && <SoonTag />}
+                </Link>
+              ))}
+            </div>
+            {portal.length === 0 && <p className="text-sm text-muted">검색 결과가 없습니다.</p>}
+          </section>
+          <div className="space-y-6 sm:border-l sm:border-mist sm:pl-6">
+            {[erp, admin].map(
+              (a) =>
+                a &&
+                match(a) && (
+                  <section key={a.key}>
+                    <h3 className="mb-2 text-sm font-bold">{a.key === "erp" ? "경영업무포털" : a.label}</h3>
+                    {a.sections.map((s) => (
+                      <div key={s.title} className="mb-2">
+                        {a.key === "erp" && <p className="px-2 pt-1 text-xs font-semibold text-muted">{s.title}</p>}
+                        {s.items.map((i) => (
+                          <Link key={i.href} href={i.href} onClick={onClose} className="gw-sub">
+                            {i.label}
+                          </Link>
+                        ))}
+                      </div>
+                    ))}
+                  </section>
+                ),
+            )}
+          </div>
         </div>
-      </Link>
-      <form action={signOut}>
-        <button
-          type="submit"
-          title="로그아웃"
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-salt/40 hover:text-salt hover:bg-white/5 transition-colors shrink-0"
-        >
-          <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-            <path
-              fillRule="evenodd"
-              clipRule="evenodd"
-              d="M3 3a1 1 0 0 1 1-1h6a1 1 0 1 1 0 2H5v12h5a1 1 0 1 1 0 2H4a1 1 0 0 1-1-1V3Zm10.3 3.3a1 1 0 0 1 1.4 0l3 3a1 1 0 0 1 0 1.4l-3 3a1 1 0 1 1-1.4-1.4L14.58 11H8a1 1 0 1 1 0-2h6.58l-1.28-1.3a1 1 0 0 1 0-1.4Z"
-            />
-          </svg>
-        </button>
-      </form>
+      </div>
+      <button type="button" className="flex-1 bg-black/35" onClick={onClose} aria-label="전체 메뉴 닫기" tabIndex={-1} />
     </div>
+  );
+}
+
+function MenuSearch({ apps }: { apps: ShellApp[] }) {
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const results = q
+    ? apps
+        .flatMap((a) => [
+          { href: a.href, label: a.label, where: "", ready: a.ready },
+          ...a.sections.flatMap((s) => s.items.map((i) => ({ href: i.href, label: i.label, where: a.label, ready: i.ready }))),
+        ])
+        .filter((r) => r.label.toLowerCase().includes(q))
+        .slice(0, 8)
+    : [];
+  return (
+    <form
+      className="relative hidden w-72 md:block"
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (results[0]) {
+          router.push(results[0].href);
+          setQuery("");
+        }
+      }}
+      onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+    >
+      <Icon path={ICONS.search} className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-muted" />
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="메뉴 검색"
+        aria-label="메뉴 검색"
+        className="h-9 w-full rounded-full border border-mist bg-white pl-10 pr-4 text-sm outline-none focus:border-brine"
+      />
+      {q && (
+        <div className="absolute inset-x-0 top-11 z-50 rounded-lg border border-mist bg-white p-1 shadow-lg">
+          {results.map((r) => (
+            <Link key={r.where + r.href} href={r.href} onClick={() => setQuery("")} className="gw-sub">
+              <span className="min-w-0 truncate">
+                {r.label}
+                {r.where && <span className="ml-2 text-xs text-muted">{r.where}</span>}
+              </span>
+              {!r.ready && <SoonTag />}
+            </Link>
+          ))}
+          {results.length === 0 && <p className="px-3 py-3 text-sm text-muted">일치하는 메뉴가 없습니다.</p>}
+        </div>
+      )}
+    </form>
   );
 }
 
@@ -159,123 +227,132 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const isAdmin = adminNavItems.length > 0;
-  const currentLabel =
-    [...NAV_ITEMS, ...businessNavItems, ...adminNavItems].find((item) => isActive(pathname, item.href))?.label ?? "";
+  const [overlay, setOverlay] = useState<"all" | "mobile" | null>(null);
+  const apps = useMemo(() => buildShellApps(businessNavItems, adminNavItems), [businessNavItems, adminNavItems]);
+  const { app: current, item: currentItem } = findCurrent(apps, pathname);
+  const isHome = pathname === "/";
+  const erp = apps.find((a) => a.key === "erp");
+  const admin = apps.find((a) => a.key === "admin");
+  const rail = [
+    { key: "home", label: "홈", icon: ICONS.home, href: "/" },
+    ...apps.filter((a) => a.rail),
+  ];
+  const close = () => setOverlay(null);
 
   return (
-    <div className="flex min-h-screen flex-col">
-      {isViewingAs && (
-        <div className="flex items-center justify-between bg-crimson px-4 py-2 text-sm text-salt">
-          <span className="flex items-center gap-2">
-            <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-              <path
-                fillRule="evenodd"
-                clipRule="evenodd"
-                d="M10 2a5 5 0 100 10 5 5 0 000-10zM3 17a7 7 0 0114 0 1 1 0 01-1 1H4a1 1 0 01-1-1z"
-              />
-            </svg>
-            <span className="font-medium">
+    <div className="gw-shell flex min-h-screen flex-col" style={{ "--gw-top": isViewingAs ? "100px" : "56px" } as React.CSSProperties}>
+      <div className="sticky top-0 z-30 print:hidden">
+        {isViewingAs && (
+          <div className="flex h-11 items-center justify-between gap-3 bg-[#8b2942] px-4 text-sm text-white">
+            <span className="min-w-0 truncate font-medium">
               {userName}님({userTeam})으로 보는 중
             </span>
-          </span>
-          <form action={stopViewAs}>
-            <button
-              type="submit"
-              className="rounded-md bg-white/15 px-3 py-1.5 text-xs font-medium transition-colors hover:bg-white/25"
-            >
-              관리자로 복귀
-            </button>
-          </form>
-        </div>
-      )}
-      <div className="flex flex-1">
-      <aside className="hidden w-64 shrink-0 flex-col bg-ink text-salt lg:flex">
-        <div className="border-b border-white/10 px-6 py-6">
-          <LogoBadge />
-        </div>
-        <NavLinks
-          pathname={pathname}
-          businessNavItems={businessNavItems}
-          adminNavItems={adminNavItems}
-          userTeam={userTeam}
-          isAdmin={isAdmin}
-        />
-        <ProfileFooter userName={userName} userTeam={userTeam} />
-      </aside>
-
-      {mobileOpen && (
-        <div className="fixed inset-0 z-40 flex lg:hidden">
-          <div className="flex w-72 max-w-[80%] flex-col bg-ink text-salt shadow-xl">
-            <div className="flex items-center justify-between border-b border-white/10 px-6 py-6">
-              <LogoBadge />
-              <button type="button" className="text-salt/70" onClick={() => setMobileOpen(false)} aria-label="닫기">
-                <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                  <path
-                    fillRule="evenodd"
-                    clipRule="evenodd"
-                    d="M4.3 4.3a1 1 0 0 1 1.4 0L10 8.6l4.3-4.3a1 1 0 1 1 1.4 1.4L11.4 10l4.3 4.3a1 1 0 0 1-1.4 1.4L10 11.4l-4.3 4.3a1 1 0 0 1-1.4-1.4L8.6 10 4.3 5.7a1 1 0 0 1 0-1.4Z"
-                  />
-                </svg>
+            <form action={stopViewAs}>
+              <button type="submit" className="shrink-0 rounded-md bg-white/15 px-3 py-1.5 text-xs font-medium hover:bg-white/25">
+                관리자로 복귀
               </button>
-            </div>
-            <NavLinks
-              pathname={pathname}
-              businessNavItems={businessNavItems}
-              adminNavItems={adminNavItems}
-              userTeam={userTeam}
-              isAdmin={isAdmin}
-              onNavigate={() => setMobileOpen(false)}
-            />
-            <ProfileFooter userName={userName} userTeam={userTeam} onNavigate={() => setMobileOpen(false)} />
+            </form>
           </div>
-          <button
-            type="button"
-            className="flex-1 bg-black/30"
-            onClick={() => setMobileOpen(false)}
-            aria-label="배경 닫기"
-          />
-        </div>
-      )}
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between border-b border-mist bg-white px-5 py-4 lg:px-8">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              className="text-inktext lg:hidden"
-              onClick={() => setMobileOpen(true)}
-              aria-label="메뉴 열기"
-            >
-              <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path
-                  fillRule="evenodd"
-                  clipRule="evenodd"
-                  d="M2 5a1 1 0 0 1 1-1h14a1 1 0 1 1 0 2H3a1 1 0 0 1-1-1Zm0 5a1 1 0 0 1 1-1h14a1 1 0 1 1 0 2H3a1 1 0 0 1-1-1Zm1 4a1 1 0 1 0 0 2h14a1 1 0 1 0 0-2H3Z"
-                />
-              </svg>
-            </button>
-            <h1 className="text-lg font-semibold text-inktext">{currentLabel}</h1>
-          </div>
-          <div className="flex items-center gap-4">
-            <button type="button" className="text-muted hover:text-inktext" aria-label="알림">
-              <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path d="M10 2a6 6 0 0 0-6 6v3.09c0 .5-.2.98-.55 1.33L2 14h16l-1.45-1.58A1.9 1.9 0 0 1 16 11.1V8a6 6 0 0 0-6-6Zm0 16a2.2 2.2 0 0 0 2.2-2H7.8A2.2 2.2 0 0 0 10 18Z" />
-              </svg>
-            </button>
-            <div className="flex items-center gap-2 text-sm">
-              <div className="flex h-7 w-7 items-center justify-center rounded-full bg-mist text-xs font-medium text-inktext">
-                {userName.slice(0, 1)}
-              </div>
-              <span className="hidden font-medium text-inktext sm:inline">{userName}</span>
-            </div>
+        )}
+        <header className="flex h-14 items-center gap-2 border-b border-mist bg-white px-3 lg:px-5">
+          <button type="button" className="gw-iconbtn lg:hidden" onClick={() => setOverlay("mobile")} aria-label="메뉴 열기">
+            <Icon path={ICONS.menu} />
+          </button>
+          <Link href="/" aria-label="홈으로" className="shrink-0">
+            <Image src="/logo.png" alt="태평염전 로고" width={403} height={143} className="h-11 w-auto" priority />
+          </Link>
+          <div className="ml-auto flex items-center gap-2">
+            <MenuSearch apps={apps} />
+            {admin && (
+              <Link href={admin.href} className="gw-iconbtn" aria-label="관리자 설정" title="관리자 설정">
+                <Icon path={ICONS.gear} />
+              </Link>
+            )}
+            {erp && (
+              <Link href={erp.href} className="hidden rounded-full bg-brine px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#066a7a] sm:block">
+                경영업무포털
+              </Link>
+            )}
+            <Link href="/account" className="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-salt" title="내 정보">
+              <span className="gw-avatar h-8 w-8 text-xs">{userName.slice(0, 1)}</span>
+              <span className="hidden text-sm font-medium sm:inline">{userName}</span>
+            </Link>
+            <form action={signOut}>
+              <button type="submit" className="gw-iconbtn" aria-label="로그아웃" title="로그아웃">
+                <Icon path={ICONS.logout} />
+              </button>
+            </form>
           </div>
         </header>
+      </div>
 
-        <main className="flex-1 bg-salt">{children}</main>
+      <div className="flex flex-1">
+        <aside className="gw-rail print:hidden" aria-label="주 메뉴">
+          <button type="button" className="gw-railitem" onClick={() => setOverlay(overlay === "all" ? null : "all")} aria-expanded={overlay === "all"}>
+            <span className="gw-railicon">
+              <Icon path={ICONS.grid} />
+            </span>
+            전체
+          </button>
+          {rail.map((a) => {
+            const active = a.key === "home" ? isHome : a.key === current?.key;
+            return (
+              <Link key={a.key} href={a.href} className={`gw-railitem ${active ? "active" : ""}`} aria-current={active ? "true" : undefined}>
+                <span className="gw-railicon">
+                  <Icon path={a.icon} />
+                </span>
+                {a.label}
+              </Link>
+            );
+          })}
+        </aside>
+
+        {current && !isHome && (
+          <aside className="gw-panel print:hidden">
+            <SidePanel app={current} currentHref={currentItem?.href} />
+          </aside>
+        )}
+
+        <main className="min-w-0 flex-1 bg-white">
+          {SHELL_TITLED.includes(pathname) && currentItem && (
+            <h1 className="gw-page-title px-5 pt-6 lg:px-8">{currentItem.label}</h1>
+          )}
+          {children}
+        </main>
       </div>
-      </div>
+
+      {overlay === "all" && <AllMenu apps={apps} onClose={close} />}
+      {overlay === "mobile" && (
+        <div className="fixed inset-0 z-40 flex lg:hidden" role="dialog" aria-modal="true" aria-label="메뉴">
+          <div className="flex w-72 max-w-[82%] flex-col overflow-y-auto bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b border-mist px-4 py-3">
+              <button type="button" className="text-sm font-semibold text-brine" onClick={() => setOverlay("all")}>
+                전체 메뉴 보기
+              </button>
+              <button type="button" className="gw-iconbtn" onClick={close} aria-label="닫기">
+                <Icon path={ICONS.close} />
+              </button>
+            </div>
+            <div className="grid grid-cols-4 gap-1 border-b border-mist bg-[#eaf3f6] p-2">
+              {rail.map((a) => (
+                <Link
+                  key={a.key}
+                  href={a.href}
+                  onClick={close}
+                  className={`gw-railitem ${(a.key === "home" ? isHome : a.key === current?.key) ? "active" : ""}`}
+                >
+                  <span className="gw-railicon">
+                    <Icon path={a.icon} />
+                  </span>
+                  {a.label}
+                </Link>
+              ))}
+            </div>
+            {current && !isHome && <SidePanel app={current} currentHref={currentItem?.href} onNavigate={close} />}
+          </div>
+          <button type="button" className="flex-1 bg-black/35" onClick={close} aria-label="메뉴 닫기" tabIndex={-1} />
+        </div>
+      )}
     </div>
   );
 }
