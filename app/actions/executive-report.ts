@@ -4,7 +4,6 @@ import { createClient } from "@/lib/supabase/server";
 import { EXECUTIVE_CORPS, type ExecutiveCorpCode } from "@/lib/yerp/executive-corps";
 import {
   getSalesTotalByCorp,
-  getSalesByCustomer,
   getSogeumShipmentSalesByCustomer,
   type CorpSalesTotal,
   type ExecutiveCustomerSales,
@@ -138,25 +137,24 @@ export type SeomdeulchaeUnitReportRow = {
 // 마지막날)으로 집계한다(FEAT-028). "전체"(합계)는 원본에 그런 업장이 없어 6개를 직접 더한다.
 const SEOMDEULCHAE_UNITS = ["소금가게", "택배/쇼핑몰", "소금아이스크림", "해양힐링센터", "카라반", "소금항카페"] as const;
 
-// 태평염전 Y-ERP 매출 반영이 실제보다 늦어(사용자 확인) 워크북에 수기로 올라오는 일별
-// 매출실적(executive_taepyeong_yeomjeon_sales_daily)을 대신 쓴다. 그 범위에 업로드된 값이
-// 하나도 없으면(아직 안 올라온 최신 기간이 아니라 애초에 이 트래킹 이전의 옛날 기간) null을
-// 반환해서, 호출 측이 예전처럼 Y-ERP 값으로 대체할 수 있게 한다.
-async function sumTaepyeongYeomjeonDailySales(
+// 태평염전 매출은 업로드한 일별 매출자료(executive_taepyeong_yeomjeon_sales_daily)만 쓴다(FEAT-030).
+// Y-ERP 전표는 큰 거래처 매출이 월말에 한 줄로 들어와 주간·월중 실적으로 쓸 수 없다. 자료가 아직
+// 올라오지 않은 기간은 전표로 대신하지 않고 null("미입력")로 둔다. through는 자료의 마지막 매출일이다.
+async function getUploadedYeomjeonSales(
   supabase: Awaited<ReturnType<typeof createClient>>,
   tenantId: string,
   startDate: string,
   endDate: string,
-): Promise<number | null> {
-  const { data } = await supabase
-    .from("executive_taepyeong_yeomjeon_sales_daily")
-    .select("amount")
-    .eq("tenant_id", tenantId)
-    .gte("sale_date", startDate)
-    .lte("sale_date", endDate);
-
-  if (!data || data.length === 0) return null;
-  return data.reduce((s, r) => s + Number(r.amount), 0);
+): Promise<{ amount: number | null; through: string | null }> {
+  const table = () => supabase.from("executive_taepyeong_yeomjeon_sales_daily");
+  const [last, rows] = await Promise.all([
+    table().select("sale_date").eq("tenant_id", tenantId).order("sale_date", { ascending: false }).limit(1).maybeSingle(),
+    table().select("amount").eq("tenant_id", tenantId).gte("sale_date", startDate).lte("sale_date", endDate),
+  ]);
+  if (last.error || rows.error) throw new Error("태평염전 매출자료를 불러오지 못했습니다.");
+  const through = (last.data?.sale_date as string | undefined) ?? null;
+  if (!through || startDate > through) return { amount: null, through };
+  return { amount: rows.data.reduce((sum, r) => sum + Number(r.amount), 0), through };
 }
 
 // 1페이지 법인별 매출. 섬들채(0360)와 박물관(0440)은 Y-ERP에 월말에 한꺼번에 입력돼 진행 중인
@@ -298,10 +296,10 @@ export type WeeklyReportPage1Corp = {
   corpCode: ExecutiveCorpCode;
   corpName: string;
   weekPlan: number | null;
-  weekActual: number;
+  weekActual: number | null; // 태평염전만 null 가능(매출자료가 아직 없음)
   monthPlan: number | null;
-  monthActual: number;
-  lastYearMonthActual: number;
+  monthActual: number | null;
+  lastYearMonthActual: number | null;
 };
 
 export type WeeklyReportData = {
@@ -309,7 +307,7 @@ export type WeeklyReportData = {
   weekEndDate: string;
   monthLabel: string;
   page1: { corps: WeeklyReportPage1Corp[] };
-  page2: { customers: ExecutiveCustomerSales[]; weekActual: number; monthActual: number };
+  yeomjeonThrough: string | null; // 업로드한 태평염전 매출자료의 마지막 매출일
   page3: {
     weeklyPlan: number | null;
     weeklyActual: number | null;
@@ -360,42 +358,36 @@ export async function getWeeklyReport(weekStartDate: string): Promise<WeeklyRepo
     weekTotals,
     monthTotals,
     lastYearTotals,
-    page2Customers,
     page5Customers,
     seomdeulchaeUnits,
     topProducts,
     page4Prod,
     page4ProdMonth,
     page4ProdLastYear,
-    yeomjeonWeekActual,
-    yeomjeonMonthActual,
+    yeomjeonWeek,
+    yeomjeonMonth,
+    yeomjeonLastYear,
   ] = await Promise.all([
     getCorpSalesTotals(weekStartYmd, weekEndYmd),
     getCorpSalesTotals(monthToDateStart, monthToDateEnd),
     getCorpSalesTotals(lastYearMonthStartYmd, lastYearMonthEndYmd),
-    getSalesByCustomer({ corpCode: "0400", startDate: weekStartYmd, endDate: weekEndYmd }),
     getSogeumShipmentSalesByCustomer({ startDate: weekStartYmd, endDate: weekEndYmd }),
     loadSeomdeulchaeUnitReport(supabase, self.tenantId, weekStartDate, weekEndDate, month.start),
     getTopSellingProducts(weekStartDate, weekEndDate, month.start),
     getTaepyeongSogeumProduction({ startDate: weekStartYmd, endDate: weekEndYmd }),
     getTaepyeongSogeumProduction({ startDate: monthToDateStart, endDate: monthToDateEnd }),
     getTaepyeongSogeumProduction({ startDate: lastYearMonthStartYmd, endDate: lastYearMonthEndYmd }),
-    sumTaepyeongYeomjeonDailySales(supabase, self.tenantId, weekStartDate, weekEndDate),
-    sumTaepyeongYeomjeonDailySales(supabase, self.tenantId, month.start, weekEndDate),
+    getUploadedYeomjeonSales(supabase, self.tenantId, weekStartDate, weekEndDate),
+    getUploadedYeomjeonSales(supabase, self.tenantId, month.start, weekEndDate),
+    getUploadedYeomjeonSales(supabase, self.tenantId, lastYearMonth.start, lastYearMonth.end),
   ]);
 
-  const [page2Month, page5Month] = await Promise.all([
-    getSalesByCustomer({ corpCode: "0400", startDate: monthToDateStart, endDate: monthToDateEnd }),
-    getSogeumShipmentSalesByCustomer({ startDate: monthToDateStart, endDate: monthToDateEnd }),
-  ]);
+  const page5Month = await getSogeumShipmentSalesByCustomer({ startDate: monthToDateStart, endDate: monthToDateEnd });
 
   const sum = (rows: { amount: number }[]) => rows.reduce((s, r) => s + r.amount, 0);
 
   const page1Corps: WeeklyReportPage1Corp[] = EXECUTIVE_CORPS.map((c) => {
     const monthPlanByKey = targets.salesMonthByKey.get(c.corpCode);
-    // 태평염전은 Y-ERP 반영이 실제보다 늦어서(사용자 확인) 워크북에 수기로 올라오는 일별
-    // 매출실적을 우선 쓰고, 그 범위에 아직 업로드된 값이 없을 때만(트래킹 이전의 옛 기간)
-    // 예전처럼 Y-ERP 값으로 대체한다.
     const isYeomjeon = c.corpCode === "0400";
     return {
       corpCode: c.corpCode,
@@ -404,10 +396,10 @@ export async function getWeeklyReport(weekStartDate: string): Promise<WeeklyRepo
       // 쓰고, 아직 보고서가 안 만들어진 진행 중인 주처럼 값이 아예 없을 때만 월간계획
       // 기반으로 대체 계산한다.
       weekPlan: targets.salesWeek.get(c.corpCode) ?? computeWeekPlanFromMonthly(weekStartDate, monthPlanByKey),
-      weekActual: (isYeomjeon ? yeomjeonWeekActual : null) ?? weekTotals.find((t) => t.corpCode === c.corpCode)?.total ?? 0,
+      weekActual: isYeomjeon ? yeomjeonWeek.amount : (weekTotals.find((t) => t.corpCode === c.corpCode)?.total ?? 0),
       monthPlan: monthPlanByKey?.get(displayMonthKey) ?? null,
-      monthActual: (isYeomjeon ? yeomjeonMonthActual : null) ?? monthTotals.find((t) => t.corpCode === c.corpCode)?.total ?? 0,
-      lastYearMonthActual: lastYearTotals.find((t) => t.corpCode === c.corpCode)?.total ?? 0,
+      monthActual: isYeomjeon ? yeomjeonMonth.amount : (monthTotals.find((t) => t.corpCode === c.corpCode)?.total ?? 0),
+      lastYearMonthActual: isYeomjeon ? yeomjeonLastYear.amount : (lastYearTotals.find((t) => t.corpCode === c.corpCode)?.total ?? 0),
     };
   });
 
@@ -438,7 +430,7 @@ export async function getWeeklyReport(weekStartDate: string): Promise<WeeklyRepo
     weekEndDate,
     monthLabel: month.label,
     page1: { corps: page1Corps },
-    page2: { customers: page2Customers, weekActual: sum(page2Customers), monthActual: sum(page2Month) },
+    yeomjeonThrough: yeomjeonWeek.through,
     page3: saltfieldRow
       ? {
           weeklyPlan: saltfieldRow.weekly_plan,
@@ -481,8 +473,9 @@ export type RangeTopProduct = { productCode: string; productName: string; qty: n
 export type RangeActualsReport = {
   rangeStart: string;
   rangeEnd: string;
-  page1: { corpCode: ExecutiveCorpCode; corpName: string; actual: number }[];
-  page2: { customers: ExecutiveCustomerSales[]; actual: number };
+  page1: { corpCode: ExecutiveCorpCode; corpName: string; actual: number | null }[];
+  page2: { actual: number | null };
+  yeomjeonThrough: string | null;
   page3: { actual: number | null };
   page4: { category: "천일염" | "가공염"; actual: number }[];
   page5: { customers: ExecutiveCustomerSales[]; actual: number };
@@ -500,10 +493,10 @@ export async function getRangeActualsReport(rangeStart: string, rangeEnd: string
   const startYmd = toYmd(rangeStart);
   const endYmd = toYmd(rangeEnd);
 
-  const [corpTotals, page2Customers, page5Customers, prodByCategory, saltfieldActual, unitActualMap, productMap] =
+  const [corpTotals, yeomjeon, page5Customers, prodByCategory, saltfieldActual, unitActualMap, productMap] =
     await Promise.all([
       getCorpSalesTotals(startYmd, endYmd),
-      getSalesByCustomer({ corpCode: "0400", startDate: startYmd, endDate: endYmd }),
+      getUploadedYeomjeonSales(supabase, self.tenantId, rangeStart, rangeEnd),
       getSogeumShipmentSalesByCustomer({ startDate: startYmd, endDate: endYmd }),
       getTaepyeongSogeumProduction({ startDate: startYmd, endDate: endYmd }),
       sumSaltfieldDailyTotal(supabase, self.tenantId, rangeStart, rangeEnd),
@@ -516,7 +509,7 @@ export async function getRangeActualsReport(rangeStart: string, rangeEnd: string
   const page1 = EXECUTIVE_CORPS.map((c) => ({
     corpCode: c.corpCode,
     corpName: c.corpName,
-    actual: corpTotals.find((t) => t.corpCode === c.corpCode)?.total ?? 0,
+    actual: c.corpCode === "0400" ? yeomjeon.amount : (corpTotals.find((t) => t.corpCode === c.corpCode)?.total ?? 0),
   }));
 
   const page6HasData = unitActualMap.size > 0;
@@ -541,7 +534,8 @@ export async function getRangeActualsReport(rangeStart: string, rangeEnd: string
     rangeStart,
     rangeEnd,
     page1,
-    page2: { customers: page2Customers, actual: sum(page2Customers) },
+    page2: { actual: yeomjeon.amount },
+    yeomjeonThrough: yeomjeon.through,
     page3: { actual: saltfieldActual },
     page4: prodByCategory.map((p) => ({ category: p.category, actual: p.qtyKg })),
     page5: { customers: page5Customers, actual: sum(page5Customers) },
