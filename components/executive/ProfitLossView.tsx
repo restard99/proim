@@ -7,6 +7,7 @@ import {
   getBusinessUnitBreakdownYtd,
   type BusinessUnitPL,
 } from "@/app/actions/executive-pl-business-unit";
+import { ReportTitle } from "@/components/executive/ReportTitle";
 import { EXECUTIVE_PL_CORPS, type ExecutiveCorpCode } from "@/lib/yerp/executive-corps";
 
 const SEOMDEULCHAE_CORP: ExecutiveCorpCode = "0360";
@@ -94,22 +95,25 @@ export function ProfitLossView({
   };
 
   return (
-    <div className="flex-1 flex flex-col min-w-0">
-      <header className="border-b border-mist bg-white px-5 lg:px-8 py-4 flex items-center justify-between flex-wrap gap-2 print:hidden">
-        <h1 className="text-lg font-semibold text-inktext">손익자료</h1>
+    <div className="report-board flex-1 flex flex-col min-w-0">
+      <header className="rb-head flex items-end justify-between flex-wrap gap-4 print:hidden">
+        <div>
+          <p className="rb-eyebrow">임원 보고</p>
+          <h1>손익자료</h1>
+        </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={handleExport}
             disabled={isExporting || !data}
-            className="flex items-center gap-1.5 rounded-md border border-mist px-3 py-1.5 text-sm text-muted hover:bg-mist/40 disabled:opacity-50"
+            className="rb-btn"
           >
             엑셀
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="flex items-center gap-1.5 rounded-md border border-mist px-3 py-1.5 text-sm text-muted hover:bg-mist/40"
+            className="rb-btn"
           >
             PDF
           </button>
@@ -126,7 +130,7 @@ export function ProfitLossView({
                   type="button"
                   onClick={() => reload(c.corpCode, yearMonth)}
                   className={`px-1 pb-2 text-sm ${
-                    corpCode === c.corpCode ? "border-b-2 border-crimson font-semibold text-inktext" : "text-muted"
+                    corpCode === c.corpCode ? "border-b-2 border-brine font-bold text-brine" : "text-muted"
                   }`}
                 >
                   {c.corpName}
@@ -152,10 +156,8 @@ export function ProfitLossView({
             </div>
           ) : (
             <>
-              <div className="overflow-hidden rounded-lg border border-mist bg-white">
-                <div className="border-b border-mist bg-mist/30 px-4 py-2 text-sm font-semibold">
-                  ■ {yearMonth} 당월 손익 — 전산(Y-ERP 자동집계) vs 손익추정 [단위: 원]
-                </div>
+              <div className="rb-card">
+                <ReportTitle title={`■ ${yearMonth} 당월 손익 — 전산(Y-ERP 자동집계) vs 손익추정 [단위: 원]`} />
                 <table className="w-full grid-table text-sm">
                   <thead>
                     <tr>
@@ -183,16 +185,14 @@ export function ProfitLossView({
                     />
                   </tbody>
                 </table>
-                <p className="px-4 py-2 text-xs text-muted">
+                <p className="rb-note">
                   ※ 전산 매출원가는 Y-ERP 일반전표에 기록되지 않아 계산할 수 없습니다. 손익추정 자료가 업로드되지
                   않은 항목은 &ldquo;미입력&rdquo;으로 표시됩니다.
                 </p>
               </div>
 
-              <div className="overflow-hidden rounded-lg border border-mist bg-white">
-                <div className="border-b border-mist bg-mist/30 px-4 py-2 text-sm font-semibold">
-                  ■ 당월 손익 (전월·전년동월 대비, 확정 우선 값) [단위: 원]
-                </div>
+              <div className="rb-card">
+                <ReportTitle title="■ 당월 손익 (전월·전년동월 대비, 확정 우선 값) [단위: 원]" />
                 <table className="w-full grid-table text-sm">
                   <thead>
                     <tr>
@@ -233,16 +233,14 @@ export function ProfitLossView({
                   </tbody>
                 </table>
                 {(data.trend.current.isEstimate || data.trend.previousMonth.isEstimate || data.trend.lastYearSameMonth.isEstimate) && (
-                  <p className="px-4 py-2 text-xs text-muted">
+                  <p className="rb-note">
                     ※ 확정 자료가 없는 달은 전산 매출/판관비만으로 잠정 계산한 값입니다 (매출원가 0으로 취급).
                   </p>
                 )}
               </div>
 
-              <div className="overflow-hidden rounded-lg border border-mist bg-white">
-                <div className="border-b border-mist bg-mist/30 px-4 py-2 text-sm font-semibold">
-                  ■ 월 누적(YTD) 손익 — 전산 vs 손익추정, 전년 대비 [단위: 원]
-                </div>
+              <div className="rb-card">
+                <ReportTitle title="■ 월 누적(YTD) 손익 — 전산 vs 손익추정, 전년 대비 [단위: 원]" />
                 <table className="w-full grid-table text-sm">
                   <thead>
                     <tr>
@@ -288,7 +286,7 @@ export function ProfitLossView({
                     />
                   </tbody>
                 </table>
-                <p className="px-4 py-2 text-xs text-muted">
+                <p className="rb-note">
                   ※ &ldquo;전산 누계&rdquo;는 Y-ERP 자동집계만 더한 값(매출원가는 계산 불가)이고, &ldquo;손익추정 누계&rdquo;는 관리자가 업로드한 손익추정 자료가 있는 달만 합산한 값입니다. 서로 다른 두 출처를 나란히 보여드리는 것으로, 하나로 섞은 값이 아닙니다.
                 </p>
               </div>
@@ -427,8 +425,8 @@ function BusinessUnitTable({ title, rows }: { title: string; rows: BusinessUnitP
   ];
 
   return (
-    <div className="overflow-hidden rounded-lg border border-mist bg-white">
-      <div className="border-b border-mist bg-mist/30 px-4 py-2 text-sm font-semibold">{title}</div>
+    <div className="rb-card">
+      <ReportTitle title={title} />
       {rows.length === 0 ? (
         <p className="px-4 py-8 text-center text-sm text-muted">
           업로드된 부문별 손익이 없습니다. 관리자 페이지에서 &ldquo;부문별 손익&rdquo;을 업로드하면 표시됩니다.

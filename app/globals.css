@@ -208,3 +208,223 @@ body {
   font-weight: 700;
   font-size: 15px;
 }
+
+/* FEAT-017: 보고 화면 양식 — "태평소금 제품별 원가 도식" 보고서와 같은 스타일.
+   .report-board 안에서만 색상 토큰을 바꿔서 다른 화면의 브랜드 팔레트에는 영향이 없다. */
+.report-board {
+  --color-ink: #071a3d;
+  --color-ink2: #0d3a94;
+  --color-brine: #1766e8;
+  --color-crimsond: #c92a2a;
+  --color-sand: #9fd0ff;
+  --color-mist: #dee2e6;
+  --color-inktext: #212529;
+  --color-muted: #5c6670;
+  --font-sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  min-height: 100%;
+  background: #e3e6ea;
+  color: #212529;
+  font-family: var(--font-sans);
+  word-break: keep-all;
+  -webkit-font-smoothing: antialiased;
+}
+.rb-head {
+  position: relative;
+  z-index: 10;
+  isolation: isolate;
+  padding: 32px 32px 28px;
+  color: #fff;
+  background:
+    radial-gradient(980px 560px at 82% 4%, rgba(0, 163, 255, 0.5), rgba(0, 163, 255, 0) 60%),
+    radial-gradient(760px 500px at 4% 104%, rgba(23, 102, 232, 0.7), rgba(23, 102, 232, 0) 62%),
+    linear-gradient(135deg, #0e2f78 0%, #0a1f52 52%, #061233 100%);
+}
+.rb-head::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 80px 80px;
+}
+.rb-eyebrow {
+  font-size: 14px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.7);
+}
+.rb-head h1 {
+  margin-top: 6px;
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -1px;
+}
+.rb-period {
+  padding: 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.rb-btn {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  padding: 7px 15px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+.rb-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+.rb-btn:disabled {
+  opacity: 0.5;
+}
+.rb-card {
+  overflow: hidden;
+  border-radius: 14px;
+  background: #fff;
+  padding: 24px 28px;
+}
+.rb-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.rb-title h2 {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.4px;
+}
+.rb-unit {
+  flex: none;
+  border: 1px solid #dee2e6;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6b7684;
+}
+.rb-note {
+  margin-top: 16px;
+  border-radius: 14px;
+  background: #f2f4f7;
+  padding: 13px 20px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #343a40;
+}
+.rb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #dee2e6;
+  border-radius: 999px;
+  background: #fff;
+  padding: 6px 13px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #5c6670;
+}
+.rb-chip i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.rb-chip[aria-pressed="true"] {
+  border-color: #1766e8;
+  box-shadow: inset 0 0 0 1px #1766e8;
+  color: #1766e8;
+}
+.rb-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+.rb-kpis > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border-radius: 14px;
+  background: #fff;
+  padding: 18px 20px;
+}
+.rb-kpis span {
+  font-size: 13px;
+  font-weight: 700;
+  color: #6b7684;
+}
+.rb-kpis b {
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+  white-space: nowrap;
+}
+.rb-kpis small {
+  font-size: 13px;
+  color: #5c6670;
+}
+.rb-kpis > .on {
+  background: linear-gradient(140deg, #1766e8, #0d3a94);
+  color: #fff;
+}
+.rb-kpis > .on span,
+.rb-kpis > .on small {
+  color: rgba(255, 255, 255, 0.85);
+}
+.report-board .grid-table {
+  border-top: 1px solid #212529;
+}
+.report-board .grid-table th,
+.report-board .grid-table td {
+  border: 0;
+  border-bottom: 1px solid #dee2e6;
+}
+.report-board .grid-table thead th {
+  background: none;
+  font-size: 13px;
+  color: #6b7684;
+  text-align: right;
+}
+.report-board .grid-table thead th.text-left {
+  text-align: left;
+}
+.report-board .grid-table thead th[colspan] {
+  text-align: center;
+}
+.report-board .grid-table tbody tr:nth-child(even) {
+  background: none;
+}
+.report-board .grid-table tbody td.text-brine {
+  font-weight: 700;
+}
+.report-board .grid-table tr.total-row td {
+  background: #f2f4f7;
+  font-weight: 800;
+}
+@media (max-width: 640px) {
+  .rb-head {
+    padding: 24px 20px 20px;
+  }
+  .rb-head h1 {
+    font-size: 26px;
+  }
+  .rb-card {
+    padding: 18px 16px;
+  }
+}
+@media print {
+  .report-board {
+    background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .rb-card {
+    break-inside: avoid;
+  }
+}

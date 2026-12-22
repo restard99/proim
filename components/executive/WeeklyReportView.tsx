@@ -13,6 +13,7 @@ import {
   type RangeActualsReport,
   type RangeTopProduct,
 } from "@/app/actions/executive-report";
+import { ReportTitle } from "@/components/executive/ReportTitle";
 import type { YeomjeonProductionSnapshot } from "@/lib/executive/parse-yeomjeon-production";
 import type { YeomjeonSalesBreakdownSnapshot } from "@/lib/executive/parse-yeomjeon-sales-breakdown";
 
@@ -141,40 +142,43 @@ export function WeeklyReportView({
   };
 
   return (
-    <div className="flex-1 flex flex-col min-w-0">
-      <header className="border-b border-mist bg-white px-5 lg:px-8 py-4 flex items-center justify-between flex-wrap gap-2">
-        <h1 className="text-lg font-semibold text-inktext">주간업무보고</h1>
-        <div className="flex items-center gap-2">
+    <div className="report-board flex-1 flex flex-col min-w-0">
+      <header className="rb-head flex items-end justify-between flex-wrap gap-4">
+        <div>
+          <p className="rb-eyebrow">임원 보고</p>
+          <h1>주간업무보고</h1>
+        </div>
+        <div className="flex items-center flex-wrap gap-2">
           <button
             type="button"
             disabled={isPending}
             onClick={() => navigateWeek(-7)}
-            className="rounded-md border border-mist px-3 py-1.5 text-sm text-muted hover:bg-mist/40 disabled:opacity-50"
+            className="rb-btn"
           >
             ← 지난 주
           </button>
-          <span className="text-sm font-medium text-inktext px-2">
+          <span className="rb-period">
             {formatDateLabel(weekStartDate)} ~ {formatDateLabel(weekEndDate)}
           </span>
           <button
             type="button"
             disabled={isPending}
             onClick={() => navigateWeek(7)}
-            className="rounded-md border border-mist px-3 py-1.5 text-sm text-muted hover:bg-mist/40 disabled:opacity-50"
+            className="rb-btn"
           >
             다음 주 →
           </button>
-          <span className="w-px self-stretch bg-mist mx-1" aria-hidden />
+          <span className="w-px self-stretch bg-white/20 mx-1" aria-hidden />
           {rangeReport ? (
             <>
-              <span className="text-sm font-medium text-inktext px-2">
+              <span className="rb-period">
                 기간 실적 {formatMonthLabel(rangeReport.rangeStart.slice(0, 7))} ~{" "}
                 {formatMonthLabel(rangeReport.rangeEnd.slice(0, 7))}
               </span>
               <button
                 type="button"
                 onClick={exitRangeMode}
-                className="rounded-md border border-mist px-3 py-1.5 text-sm text-muted hover:bg-mist/40"
+                className="rb-btn"
               >
                 주간 보고로 돌아가기
               </button>
@@ -194,7 +198,7 @@ export function WeeklyReportView({
                 type="button"
                 onClick={() => setActivePage(tab.id)}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                  activePage === tab.id ? "bg-ink text-salt" : "bg-white text-muted border border-mist"
+                  activePage === tab.id ? "bg-ink text-white border border-ink" : "bg-white text-muted border border-mist"
                 }`}
               >
                 {tab.label}
@@ -227,8 +231,8 @@ export function WeeklyReportView({
           )}
 
           {!rangeReport && (
-            <div className="overflow-hidden rounded-lg border border-mist bg-white">
-              <div className="border-b border-mist bg-mist/30 px-4 py-2 text-sm font-semibold">임원 코멘트</div>
+            <div className="rb-card">
+              <ReportTitle title="임원 코멘트" />
               <div className="divide-y divide-mist">
                 {comments.length === 0 ? (
                   <p className="px-4 py-4 text-sm text-muted">아직 코멘트가 없습니다.</p>
@@ -274,8 +278,8 @@ export function WeeklyReportView({
 
 function Table({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-mist bg-white">
-      <div className="border-b border-mist bg-mist/30 px-4 py-2 text-sm font-semibold">{title}</div>
+    <div className="rb-card">
+      <ReportTitle title={title} />
       <table className="w-full grid-table text-sm">{children}</table>
     </div>
   );
@@ -706,7 +710,7 @@ function MonthRangePicker({
         type="button"
         disabled={disabled}
         onClick={() => (open ? closeAndReset() : setOpen(true))}
-        className="rounded-md border border-mist px-3 py-1.5 text-sm text-muted hover:bg-mist/40 disabled:opacity-50"
+        className="rb-btn"
       >
         📅 기간 조회
       </button>
