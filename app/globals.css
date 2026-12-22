@@ -656,12 +656,32 @@ body {
     position: sticky;
     top: var(--gw-top);
     height: calc(100vh - var(--gw-top));
-    width: 72px;
+    width: 76px;
+    flex-direction: column;
     flex-shrink: 0;
-    overflow-y: auto;
-    scrollbar-width: none;
     background: #eaf3f6;
-    padding: 8px 0 16px;
+    padding: 6px 0;
+  }
+  .gw-raillist {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .gw-railarrow {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    height: 18px;
+    color: #66757d;
+  }
+  .gw-railarrow:hover {
+    color: var(--color-brine);
+  }
+  .gw-railarrow svg {
+    width: 16px;
+    height: 16px;
   }
   .gw-railitem {
     display: flex;
@@ -704,7 +724,9 @@ body {
     background: white;
   }
   @media (min-width: 1024px) {
-    .gw-rail,
+    .gw-rail {
+      display: flex;
+    }
     .gw-panel {
       display: block;
     }
