@@ -9,5 +9,6 @@ const DATE_TIME = new Intl.DateTimeFormat("ko-KR", {
   hour12: false,
 });
 
+export const kstDate = (iso: string) => DATE.format(new Date(iso)).replaceAll("-", ".");
 export const kstToday = () => DATE.format(new Date());
 export const kstDateTime = (iso: string) => DATE_TIME.format(new Date(iso));
