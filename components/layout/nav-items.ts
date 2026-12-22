@@ -135,7 +135,7 @@ export const EXECUTIVE_NAV_ITEMS: NavItem[] = [
 export const SEOMDEULCHAE_SALES_UPLOAD_NAV_ITEMS: NavItem[] = [
   {
     href: "/executive/sales-upload",
-    label: "매출업로드",
+    label: "매출현황",
     iconPath:
       "M10 3a1 1 0 0 1 1 1v7.586l1.293-1.293a1 1 0 1 1 1.414 1.414l-3 3a1 1 0 0 1-1.414 0l-3-3a1 1 0 1 1 1.414-1.414L9 11.586V4a1 1 0 0 1 1-1ZM4 14a1 1 0 0 1 1 1v1a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1a1 1 0 1 1 2 0v1a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-1a1 1 0 0 1 1-1Z",
     team: "섬들채",
@@ -216,7 +216,7 @@ export function canViewExecutive(team: string | null | undefined, role: string |
   return team === "임원실";
 }
 
-// 매출업로드(섬들채 업장별 실적): 기본은 관리자만 — 섬들채 담당자 중 지정한 사람은 "게시판
+// 매출현황(섬들채 현황판 + POS 엑셀 업로드): 기본은 관리자만 — 섬들채 담당자 중 지정한 사람은 "게시판
 // 권한" 화면에서 개인별로 추가 허용해서 쓴다(팀 전체에게 여는 화면이 아니라 개인 지정용).
 export function canUploadSeomdeulchaeSales(team: string | null | undefined, role: string | null | undefined): boolean {
   return role === "admin";
