@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { CommentSection } from "@/components/board/CommentSection";
 import { MarkRead, PostActions, PostFiles } from "@/components/board/PostParts";
-import { RichTextViewer } from "@/components/worklog/RichTextViewer";
+import { DocumentViewer } from "@/components/editor/DocumentViewer";
 import { BOARDS } from "@/lib/board/boards";
 import { getComments, getPost, getViewer } from "@/lib/board/queries";
 import { kstDateTime, kstDate } from "@/lib/kst";
@@ -19,7 +19,7 @@ export default async function BoardPostPage({ params }: { params: Promise<{ boar
   return (
     <div className="gw-page">
       <MarkRead postId={post.id} />
-      <article className="max-w-4xl">
+      <article className="max-w-6xl">
         <Link href={`/board/${post.board}`} className="text-sm text-muted hover:text-brine">
           ← {post.team ?? BOARDS[post.board].label} 목록
         </Link>
@@ -42,7 +42,7 @@ export default async function BoardPostPage({ params }: { params: Promise<{ boar
         </div>
         <PostFiles files={post.files.map(({ id: fileId, name, size }) => ({ id: fileId, name, size }))} />
         <div className="min-h-40 overflow-x-auto break-words py-7">
-          <RichTextViewer html={post.content} className="text-[15px]" />
+          <DocumentViewer html={post.content} />
         </div>
         <CommentSection postId={post.id} comments={comments.map((c) => ({ ...c, when: kstDateTime(c.createdAt) }))} viewerId={viewer.id} isAdmin={viewer.role === "admin"} />
       </article>
