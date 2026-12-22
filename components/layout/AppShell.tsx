@@ -49,9 +49,15 @@ function SidePanel({ app, currentHref, onNavigate }: { app: ShellApp; currentHre
       <h2 className="px-5 pt-5 text-lg font-bold text-inktext">{app.label}</h2>
       {app.action && (
         <div className="px-5 pt-4">
-          <button type="button" className="gw-action" disabled title="준비 중인 기능입니다">
-            {app.action}
-          </button>
+          {app.actionHref ? (
+            <Link href={app.actionHref} onClick={onNavigate} className="gw-action block text-center">
+              {app.action}
+            </Link>
+          ) : (
+            <button type="button" className="gw-action" disabled title="준비 중인 기능입니다">
+              {app.action}
+            </button>
+          )}
         </div>
       )}
       <nav className="px-3 pb-8 pt-3" aria-label={`${app.label} 하위 메뉴`}>

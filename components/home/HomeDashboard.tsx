@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { MonthCalendar } from "@/components/layout/MonthCalendar";
-import { kstDateTime } from "@/lib/kst";
+import { PostTitle } from "@/components/board/BoardTable";
+import { kstDate, kstDateTime } from "@/lib/kst";
 import type { HomeData } from "@/lib/home/home-data";
 
 const ROLE_LABEL: Record<string, string> = { admin: "관리자", ceo: "대표", leader: "팀장", member: "팀원" };
@@ -119,8 +120,25 @@ export function HomeDashboard({ data }: { data: HomeData }) {
               )}
             </Card>
           )}
-          <Card title="전사게시판 최근글" more="/board/notice">
-            <Empty>게시판 기능은 준비 중입니다.</Empty>
+          <Card title="전사게시판 최근글" more="/board">
+            {data.posts === null ? (
+              <Empty>게시글을 불러오지 못했습니다.</Empty>
+            ) : data.posts.length === 0 ? (
+              <Empty>등록된 글이 없습니다.</Empty>
+            ) : (
+              <ul className="divide-y divide-mist text-sm">
+                {data.posts.map((p) => (
+                  <li key={p.id} className="flex items-center gap-3 py-2.5">
+                    <span className="shrink-0 text-xs font-semibold text-muted">{p.board === "notice" ? "공지" : "알림"}</span>
+                    <div className="min-w-0 flex-1">
+                      <PostTitle item={p} />
+                    </div>
+                    <span className="shrink-0 text-xs text-muted">{p.authorName}</span>
+                    <span className="shrink-0 text-xs tabular-nums text-muted">{kstDate(p.createdAt).slice(5)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Card>
           {data.menus.some((m) => m.href.startsWith("/production")) && (
             <Card title="최근 등록 자료">

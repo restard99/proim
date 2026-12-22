@@ -735,6 +735,40 @@ body {
     background: var(--color-inktext);
     color: white;
   }
+  .gw-btn {
+    display: inline-block;
+    flex-shrink: 0;
+    border: 1px solid #ccd5da;
+    border-radius: 8px;
+    background: white;
+    padding: 7px 15px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+  }
+  .gw-btn:hover {
+    border-color: var(--color-inktext);
+  }
+  .gw-btn-main {
+    border-color: var(--color-brine);
+    background: var(--color-brine);
+    color: white;
+  }
+  .gw-btn-main:hover {
+    border-color: #066a7a;
+    background: #066a7a;
+  }
+  .gw-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .gw-board {
+    table-layout: fixed;
+  }
+  .gw-board td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .gw-input {
     height: 36px;
     border: 1px solid #ccd5da;
@@ -810,6 +844,35 @@ body {
     font-weight: 600;
     color: var(--color-brine);
     white-space: nowrap;
+  }
+  /* 휴대폰: 제목 한 줄, 그 아래 작성자·날짜 */
+  @media (max-width: 640px) {
+    .gw-board thead,
+    .gw-board-views {
+      display: none;
+    }
+    .gw-board,
+    .gw-board tbody {
+      display: block;
+    }
+    .gw-board tr {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px 12px;
+      border-bottom: 1px solid var(--color-mist);
+      padding: 11px 4px;
+      font-size: 12.5px;
+      color: var(--color-muted);
+    }
+    .gw-board td {
+      border: 0;
+      padding: 0;
+    }
+    .gw-board .gw-board-title {
+      width: 100%;
+      font-size: 15px;
+      color: var(--color-inktext);
+    }
   }
   @media (max-width: 640px) {
     .gw-page {

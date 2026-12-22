@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { getGrantedHrefs } from "@/lib/auth/menu-access";
 import { getVisibleBusinessNavItems, type NavItem } from "@/components/layout/nav-items";
+import { getRecentPosts, type BoardListItem } from "@/lib/board/queries";
 import { kstToday } from "@/lib/kst";
 
 export type HomeUpload = { id: string; kind: string; name: string; createdAt: string; href: string };
@@ -14,6 +15,7 @@ export type HomeData = {
   menus: NavItem[];
   worklogs: { id: string; date: string; submitted: boolean }[];
   uploads: HomeUpload[];
+  posts: BoardListItem[] | null; // 불러오지 못하면 null
   teammates: { id: string; name: string; role: string }[];
   pendingApprovals: number | null; // 관리자만
 };
@@ -38,7 +40,7 @@ export async function getHomeData(): Promise<HomeData | null> {
   const menus = getVisibleBusinessNavItems(profile.team, profile.role, await getGrantedHrefs(supabase, user.id));
   const hrefs = new Set(menus.map((m) => m.href));
 
-  const [worklogs, uploads, teammates, pending] = await Promise.all([
+  const [worklogs, uploads, teammates, pending, posts] = await Promise.all([
     supabase
       .from("daily_reports")
       .select("id, report_date, status")
@@ -72,6 +74,7 @@ export async function getHomeData(): Promise<HomeData | null> {
           .limit(12)
       : null,
     isAdmin ? supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pending") : null,
+    getRecentPosts(["notice", "news"], 5),
   ]);
 
   return {
@@ -87,6 +90,7 @@ export async function getHomeData(): Promise<HomeData | null> {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .slice(0, 6),
     teammates: (teammates?.data ?? []).map((p) => ({ id: p.id, name: p.full_name ?? "", role: p.role ?? "" })),
+    posts,
     pendingApprovals: isAdmin ? (pending?.count ?? 0) : null,
   };
 }

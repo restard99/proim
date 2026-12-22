@@ -17,6 +17,7 @@ export type GroupwareApp = {
   rail?: boolean; // 왼쪽 앱 막대에 항상 표시
   ready?: boolean;
   action?: string; // 하위 메뉴 맨 위의 주요 버튼 이름
+  actionHref?: string; // 없으면 버튼이 "준비 중"으로 비활성화된다
   columns?: string[]; // 준비 중 화면에 미리 보여줄 표 머리글
   sections: SubMenuSection[];
 };
@@ -106,11 +107,18 @@ export const GROUPWARE_APPS: GroupwareApp[] = [
     label: "게시판",
     icon: "M6 5h12v15H6V5ZM9 3h6v4H9V3ZM9 11h6M9 15h6",
     rail: true,
+    ready: true,
     action: "글쓰기",
-    columns: ["번호", "제목", "작성자", "작성일", "조회"],
+    actionHref: "/board/write",
     sections: [
-      { title: "전사게시판", items: items(["notice", "전사 공지"], ["news", "전사 알림"]) },
-      { title: "부서게시판", items: items(["team", "우리 부서 게시판"]) },
+      {
+        title: "전사게시판",
+        items: [
+          { slug: "notice", label: "전사 공지", ready: true },
+          { slug: "news", label: "전사 알림", ready: true },
+        ],
+      },
+      { title: "부서게시판", items: [{ slug: "team", label: "우리 부서 게시판", ready: true }] },
     ],
   },
   {
@@ -282,6 +290,7 @@ export type ShellApp = {
   rail: boolean;
   ready: boolean;
   action?: string;
+  actionHref?: string;
   sections: { title: string; items: ShellSubMenu[] }[];
 };
 
@@ -296,6 +305,7 @@ export function buildShellApps(businessNavItems: NavItem[], adminNavItems: NavIt
     rail: Boolean(app.rail),
     ready: Boolean(app.ready),
     action: app.action,
+    actionHref: app.actionHref,
     sections: app.sections.map((s) => ({
       title: s.title,
       items: s.items.map((i) => ({ label: i.label, href: subHref(app, i), ready: Boolean(i.ready) })),
