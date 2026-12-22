@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -8,6 +8,7 @@ import type { NavItem } from "./nav-items";
 import { ICONS, buildShellApps, findCurrent, type ShellApp } from "./groupware-apps";
 import { NotificationBell } from "./NotificationBell";
 import { AppRail } from "./AppRail";
+import { OrgChart } from "./OrgChart";
 import { MemoPanel } from "@/components/memo/MemoPanel";
 import { signOut } from "@/app/actions/auth";
 import { stopViewAs } from "@/app/actions/view-as";
@@ -262,6 +263,8 @@ export function AppShell({
   const [memoOpen, setMemoOpen] = useState(false);
   const dockOpen = useSyncExternalStore(subscribeDock, readDock, () => false);
   const canMemo = !isViewingAs; // 다른 직원으로 보는 중에는 그 직원의 메모를 열 수 없다
+  const [orgOpen, setOrgOpen] = useState(false);
+  const closeOrg = useCallback(() => setOrgOpen(false), []);
   const [overlay, setOverlay] = useState<"all" | "mobile" | null>(null);
   const apps = useMemo(() => buildShellApps(businessNavItems, adminNavItems), [businessNavItems, adminNavItems]);
   const { app: current, item: currentItem } = findCurrent(apps, pathname);
@@ -344,6 +347,14 @@ export function AppShell({
             icon: <Icon path={a.icon} />,
             active: a.key === "home" ? isHome : a.key === current?.key,
           }))}
+          footer={
+            <button type="button" className={`gw-railitem ${orgOpen ? "active" : ""}`} aria-expanded={orgOpen} onClick={() => setOrgOpen(!orgOpen)}>
+              <span className="gw-railicon">
+                <Icon path={ICONS.org} />
+              </span>
+              조직도
+            </button>
+          }
         />
 
         {current && !isHome && (
@@ -382,6 +393,7 @@ export function AppShell({
         )}
       </div>
 
+      {orgOpen && <OrgChart onClose={closeOrg} />}
       {overlay === "all" && <AllMenu apps={apps} onClose={close} />}
       {overlay === "mobile" && (
         <div className="fixed inset-0 z-40 flex lg:hidden" role="dialog" aria-modal="true" aria-label="메뉴">
@@ -410,6 +422,17 @@ export function AppShell({
               ))}
             </div>
             {current && !isHome && <SidePanel app={current} currentHref={currentItem?.href} onNavigate={close} />}
+            <button
+              type="button"
+              className="sticky bottom-0 mt-auto flex items-center gap-2.5 border-t border-mist bg-white px-5 py-3.5 text-sm font-semibold"
+              onClick={() => {
+                close();
+                setOrgOpen(true);
+              }}
+            >
+              <Icon path={ICONS.org} />
+              조직도
+            </button>
           </div>
           <button type="button" className="flex-1 bg-black/35" onClick={close} aria-label="메뉴 닫기" tabIndex={-1} />
         </div>

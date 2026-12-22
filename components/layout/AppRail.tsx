@@ -6,7 +6,7 @@ import Link from "next/link";
 export type RailItem = { key: string; label: string; href: string; icon: React.ReactNode; active: boolean };
 
 // 왼쪽 앱 막대. 메뉴가 화면보다 길면 위아래 화살표가 나타나고, 지금 보는 메뉴가 보이도록 맞춰준다.
-export function AppRail({ header, items }: { header: React.ReactNode; items: RailItem[] }) {
+export function AppRail({ header, items, footer }: { header: React.ReactNode; items: RailItem[]; footer: React.ReactNode }) {
   const list = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState({ up: false, down: false });
   const activeKey = items.find((i) => i.active)?.key;
@@ -51,6 +51,7 @@ export function AppRail({ header, items }: { header: React.ReactNode; items: Rai
         ))}
       </div>
       {arrow(1, more.down)}
+      <div className="shrink-0 border-t border-[#d3e0e5] pt-1">{footer}</div>
     </aside>
   );
 }
