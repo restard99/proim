@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { NavItem } from "./nav-items";
 import { ICONS, buildShellApps, findCurrent, type ShellApp } from "./groupware-apps";
 import { NotificationBell } from "./NotificationBell";
+import { AppRail } from "./AppRail";
 import { signOut } from "@/app/actions/auth";
 import { stopViewAs } from "@/app/actions/view-as";
 
@@ -295,25 +296,23 @@ export function AppShell({
       </div>
 
       <div className="flex flex-1">
-        <aside className="gw-rail print:hidden" aria-label="주 메뉴">
-          <button type="button" className="gw-railitem" onClick={() => setOverlay(overlay === "all" ? null : "all")} aria-expanded={overlay === "all"}>
-            <span className="gw-railicon">
-              <Icon path={ICONS.grid} />
-            </span>
-            전체
-          </button>
-          {rail.map((a) => {
-            const active = a.key === "home" ? isHome : a.key === current?.key;
-            return (
-              <Link key={a.key} href={a.href} className={`gw-railitem ${active ? "active" : ""}`} aria-current={active ? "true" : undefined}>
-                <span className="gw-railicon">
-                  <Icon path={a.icon} />
-                </span>
-                {a.label}
-              </Link>
-            );
-          })}
-        </aside>
+        <AppRail
+          header={
+            <button type="button" className="gw-railitem" onClick={() => setOverlay(overlay === "all" ? null : "all")} aria-expanded={overlay === "all"}>
+              <span className="gw-railicon">
+                <Icon path={ICONS.grid} />
+              </span>
+              전체
+            </button>
+          }
+          items={rail.map((a) => ({
+            key: a.key,
+            label: a.label,
+            href: a.href,
+            icon: <Icon path={a.icon} />,
+            active: a.key === "home" ? isHome : a.key === current?.key,
+          }))}
+        />
 
         {current && !isHome && (
           <aside className="gw-panel print:hidden">

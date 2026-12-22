@@ -14,7 +14,7 @@ export type GroupwareApp = {
   label: string;
   icon: string; // 24x24 선 아이콘 path
   href?: string; // 없으면 /<key>
-  rail?: boolean; // 왼쪽 앱 막대에 항상 표시
+  rail?: boolean; // 왼쪽 앱 막대에 표시 (목록 순서대로)
   ready?: boolean;
   action?: string; // 하위 메뉴 맨 위의 주요 버튼 이름
   actionHref?: string; // 없으면 버튼이 "준비 중"으로 비활성화된다
@@ -31,7 +31,7 @@ export const ICONS = {
   search: "M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12ZM16 16l4 4",
   close: "M6 6l12 12M18 6 6 18",
   menu: "M4 7h16M4 12h16M4 17h16",
-  briefcase: "M4 8h16v11H4V8ZM9 8V5h6v3M4 13h16",
+  chart: "M4 20h16M6.5 20v-7h3v7M11 20V5h3v15M15.5 20V9.5h3V20",
   logout: "M10 4H5v16h5M14 8l4 4-4 4M18 12H9",
 };
 
@@ -133,7 +133,7 @@ export const GROUPWARE_APPS: GroupwareApp[] = [
   {
     key: "attendance",
     label: "근태",
-    icon: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 8v4l3 2",
+    icon: "M4 8h16v11H4V8ZM9 8V5h6v3M4 13h16M11 13v2h2v-2",
     rail: true,
     columns: ["날짜", "출근", "퇴근", "근무시간", "상태"],
     sections: [
@@ -154,15 +154,6 @@ export const GROUPWARE_APPS: GroupwareApp[] = [
     ],
   },
   {
-    key: "contacts",
-    label: "주소록",
-    icon: "M6 4h13v16H6V4ZM4 8h3M4 12h3M4 16h3M12.5 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM9 16c1-3 6-3 7 0",
-    ready: true,
-    sections: [
-      { title: "주소록", items: [{ slug: "", label: "전사 주소록", ready: true }, ...items(["mine", "개인 주소록"], ["shared", "공용 주소록"])] },
-    ],
-  },
-  {
     key: "works",
     label: "Works",
     icon: "M4 4h6v6H4V4ZM14 4h6v6h-6V4ZM4 14h6v6H4v-6ZM14 14h6v6h-6v-6Z",
@@ -175,9 +166,20 @@ export const GROUPWARE_APPS: GroupwareApp[] = [
     sections: [{ title: "AI", items: items(["chat", "AI 업무 도우미"], ["history", "대화 기록"]) }],
   },
   {
+    key: "contacts",
+    label: "주소록",
+    icon: "M6 4h13v16H6V4ZM4 8h3M4 12h3M4 16h3M12.5 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM9 16c1-3 6-3 7 0",
+    rail: true,
+    ready: true,
+    sections: [
+      { title: "주소록", items: [{ slug: "", label: "전사 주소록", ready: true }, ...items(["mine", "개인 주소록"], ["shared", "공용 주소록"])] },
+    ],
+  },
+  {
     key: "reservation",
     label: "예약",
-    icon: "M5 5h14v14H5V5ZM9 12l2 2 4-5",
+    icon: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 8v4.5l3 1.8",
+    rail: true,
     action: "예약하기",
     columns: ["예약일", "자산", "시간", "예약자", "상태"],
     sections: [{ title: "예약/대여", items: items(["mine", "내 예약 현황"], ["rooms", "회의실"], ["cars", "차량"], ["items", "비품"]) }],
@@ -185,7 +187,8 @@ export const GROUPWARE_APPS: GroupwareApp[] = [
   {
     key: "survey",
     label: "설문",
-    icon: "M12 4a8 8 0 1 0 8 8h-8V4ZM15 3.5A8 8 0 0 1 20.5 9H15V3.5Z",
+    icon: "M10.5 5a7.5 7.5 0 1 0 8.5 8.5h-8.5V5ZM14 3.5V10h6.5A6.5 6.5 0 0 0 14 3.5Z",
+    rail: true,
     action: "설문작성",
     columns: ["상태", "설문 제목", "기간", "작성자"],
     sections: [{ title: "설문", items: items(["open", "진행중인 설문"], ["closed", "마감된 설문"], ["mine", "내가 만든 설문"]) }],
@@ -194,6 +197,7 @@ export const GROUPWARE_APPS: GroupwareApp[] = [
     key: "archive",
     label: "전사결재함",
     icon: "M4 5h16v4H4V5ZM5 9v11h14V9M10 13h4",
+    rail: true,
     columns: ["완료일", "문서번호", "제목", "기안자", "부서"],
     sections: [{ title: "전사결재함", items: items(["all", "전체 문서"], ["by-form", "양식별 문서"], ["official", "공문 발송함"]) }],
   },
@@ -201,6 +205,7 @@ export const GROUPWARE_APPS: GroupwareApp[] = [
     key: "documents",
     label: "문서",
     icon: "M3 6h7l2 2h9v11H3V6Z",
+    rail: true,
     action: "문서 등록",
     columns: ["문서명", "보존연한", "등록자", "등록일"],
     sections: [{ title: "문서함", items: items(["company", "전사 문서함"], ["team", "부서 문서함"], ["recent", "최근 문서"]) }],
@@ -208,30 +213,34 @@ export const GROUPWARE_APPS: GroupwareApp[] = [
   {
     key: "community",
     label: "커뮤니티",
-    icon: "M4 5h16v11H11l-4 4v-4H4V5ZM8 10h8",
+    icon: "M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-6l-4 3.5V17H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM8 9.5h8M8 13h5",
+    rail: true,
     action: "커뮤니티 만들기",
     columns: ["커뮤니티", "멤버", "최근 글", "개설일"],
     sections: [{ title: "커뮤니티", items: items(["mine", "가입 커뮤니티"], ["all", "전체 커뮤니티"]) }],
   },
   {
     key: "todo",
-    label: "ToDO",
-    icon: "M4 5h16v5H4V5ZM4 14h16v5H4v-5Z",
+    label: "ToDO+",
+    icon: "M5.5 5h13A1.5 1.5 0 0 1 20 6.5v2A1.5 1.5 0 0 1 18.5 10h-13A1.5 1.5 0 0 1 4 8.5v-2A1.5 1.5 0 0 1 5.5 5ZM5.5 14h13a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-2A1.5 1.5 0 0 1 5.5 14Z",
+    rail: true,
     action: "할 일 추가",
     columns: ["할 일", "담당자", "기한", "상태"],
-    sections: [{ title: "ToDO", items: items(["mine", "내 할 일"], ["shared", "공유받은 할 일"], ["done", "완료한 일"]) }],
+    sections: [{ title: "ToDO+", items: items(["mine", "내 할 일"], ["shared", "공유받은 할 일"], ["done", "완료한 일"]) }],
   },
   {
     key: "hr",
     label: "인사",
     icon: "M4 5h16v14H4V5ZM9 9a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM6.5 16c.5-2 4.5-2 5 0M14 10h3M14 14h3",
+    rail: true,
     columns: ["이름", "부서", "직급", "입사일"],
     sections: [{ title: "인사", items: items(["mine", "내 인사정보"], ["certificate", "증명서 신청"], ["orders", "인사발령"]) }],
   },
   {
     key: "payroll",
     label: "급여",
-    icon: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM8 9l2 6 2-5 2 5 2-6M8 12h8",
+    icon: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM14.8 9.6c-.5-1-1.5-1.5-2.8-1.5-1.6 0-2.7.8-2.7 2 0 2.7 5.6 1.200 5.6 3.900 0 1.200-1.200 2-2.900 2-1.400 0-2.5-.6-3-1.7M12 6.7v10.6",
+    rail: true,
     columns: ["지급월", "지급일", "구분"],
     sections: [{ title: "급여", items: items(["slips", "급여명세서"], ["tax", "연말정산"]) }],
   },
@@ -239,6 +248,7 @@ export const GROUPWARE_APPS: GroupwareApp[] = [
     key: "contract",
     label: "계약",
     icon: "M6 3h12v18H6V3ZM9 8h6M9 12h4M12 17l4-4 1 1-4 4h-1v-1Z",
+    rail: true,
     columns: ["계약명", "계약 기간", "서명 상태"],
     sections: [{ title: "계약", items: items(["waiting", "서명 대기"], ["done", "완료된 계약"]) }],
   },
@@ -246,6 +256,7 @@ export const GROUPWARE_APPS: GroupwareApp[] = [
     key: "education",
     label: "교육",
     icon: "M3 9l9-4 9 4-9 4-9-4ZM7 11v5c3 2 7 2 10 0v-5",
+    rail: true,
     columns: ["과정명", "교육 기간", "진도율", "상태"],
     sections: [{ title: "교육", items: items(["mine", "내 강의실"], ["courses", "교육 과정"], ["done", "수료 내역"]) }],
   },
@@ -253,6 +264,7 @@ export const GROUPWARE_APPS: GroupwareApp[] = [
     key: "expense",
     label: "경비",
     icon: "M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 8h6M9 12h6",
+    rail: true,
     action: "경비 청구",
     columns: ["사용일", "구분", "사용처", "금액", "상태"],
     sections: [{ title: "경비", items: items(["card", "법인카드"], ["receipts", "경비/일반 영수증"], ["claims", "청구 내역"]) }],
@@ -261,6 +273,7 @@ export const GROUPWARE_APPS: GroupwareApp[] = [
     key: "vehicle",
     label: "차량일지",
     icon: "M4 13l2-6h12l2 6v5H4v-5ZM4 13h16M7.5 18v2M16.5 18v2M7 15.5h1M16 15.5h1",
+    rail: true,
     action: "운행 기록",
     columns: ["운행일", "차량", "출발지", "도착지", "주행거리"],
     sections: [{ title: "차량일지", items: items(["logs", "운행 기록"], ["cars", "차량 목록"]) }],
@@ -269,6 +282,7 @@ export const GROUPWARE_APPS: GroupwareApp[] = [
     key: "drive",
     label: "드라이브",
     icon: "M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 11a3.5 3.5 0 0 1 0 7H7Z",
+    rail: true,
     action: "파일 올리기",
     columns: ["이름", "소유자", "수정일", "크기"],
     sections: [{ title: "드라이브", items: items(["mine", "내 드라이브"], ["shared", "공유 드라이브"], ["recent", "최근 파일"]) }],
@@ -327,7 +341,7 @@ export function buildShellApps(businessNavItems: NavItem[], adminNavItems: NavIt
     apps.unshift({
       key: "erp",
       label: "경영업무",
-      icon: ICONS.briefcase,
+      icon: ICONS.chart,
       href: erp[0].href,
       rail: true,
       ready: true,
