@@ -60,8 +60,8 @@ function kg(n: number | null | undefined) {
   return Math.round(n).toLocaleString("ko-KR");
 }
 
-function rate(actual: number, plan: number | null): string {
-  if (plan === null || plan === 0) return "-";
+function rate(actual: number | null, plan: number | null): string {
+  if (actual === null || plan === null || plan === 0) return "-";
   return `${((actual / plan) * 100).toFixed(1)}%`;
 }
 
@@ -209,7 +209,7 @@ export function WeeklyReportView({
           {rangeReport ? (
             <>
               {activePage === "page1" && <RangePage1 report={rangeReport} />}
-              {activePage === "page2" && <CustomerTable customers={rangeReport.page2.customers} total={rangeReport.page2.actual} />}
+              {activePage === "page2" && <RangePage2 report={rangeReport} />}
               {activePage === "page3" && <RangePage3 report={rangeReport} />}
               {activePage === "page4" && <RangePage4 report={rangeReport} />}
               {activePage === "page5" && <CustomerTable customers={rangeReport.page5.customers} total={rangeReport.page5.actual} />}
@@ -287,9 +287,22 @@ function Table({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
+// 태평염전은 업로드한 매출자료만 쓰므로, 어디까지 반영된 숫자인지 함께 알려준다.
+function YeomjeonBasis({ through, end }: { through: string | null; end: string }) {
+  const missing = !through || end > through;
+  return (
+    <p className={`text-[13px] ${missing ? "font-semibold text-crimsond" : "text-muted"}`}>
+      태평염전 실적은 업로드한 매출자료 기준입니다.{" "}
+      {through ? `${formatDateLabel(through)} 매출까지 올라와 있습니다.` : "아직 올라온 자료가 없습니다."}
+      {through && missing && " 그 뒤의 매출은 자료를 올려야 반영됩니다."}
+    </p>
+  );
+}
+
 function Page1({ report }: { report: WeeklyReportData }) {
   return (
     <div className="space-y-4">
+      <YeomjeonBasis through={report.yeomjeonThrough} end={report.weekEndDate} />
       <Table title={`■ 실적 비교 [단위: 원] (${report.monthLabel} 월간)`}>
         <thead>
           <tr>
@@ -361,7 +374,7 @@ function CorpWeeklySummaryTable({ corp }: { corp: WeeklyReportPage1Corp }) {
   );
 }
 
-function CustomerTable({ customers, total }: { customers: WeeklyReportData["page2"]["customers"]; total: number }) {
+function CustomerTable({ customers, total }: { customers: WeeklyReportData["page5"]["customers"]; total: number }) {
   const { top, restTotal } = topNWithRest(customers, 8);
   return (
     <Table title="■ 판매처별 실적 [단위: 원]">
@@ -400,7 +413,7 @@ function SalesBreakdownTable({ breakdown }: { breakdown: YeomjeonSalesBreakdownS
   if (!breakdown) return null;
 
   return (
-    <Table title={`■ 판매처별 실적 [단위: 20kg 포, 금액: 원, 단가: 원]`}>
+    <Table title={"■ 판매처별 실적 (최근 업로드 기준) [단위: 20kg 포, 금액: 원, 단가: 원]"}>
       <thead>
         <tr>
           <th className="text-left" rowSpan={2}>
@@ -445,9 +458,9 @@ function Page2({
   const yeomjeon = report.page1.corps.find((c) => c.corpCode === "0400");
   return (
     <div className="space-y-4">
+      <YeomjeonBasis through={report.yeomjeonThrough} end={report.weekEndDate} />
       {yeomjeon && <CorpWeeklySummaryTable corp={yeomjeon} />}
       <SalesBreakdownTable breakdown={salesBreakdown} />
-      <CustomerTable customers={report.page2.customers} total={report.page2.weekActual} />
     </div>
   );
 }
@@ -767,24 +780,49 @@ function MonthRangePicker({
   );
 }
 
+function RangePage2({ report }: { report: RangeActualsReport }) {
+  return (
+    <div className="space-y-4">
+      <YeomjeonBasis through={report.yeomjeonThrough} end={report.rangeEnd} />
+      <Table title="■ 기간 매출실적 [단위: 원]">
+        <thead>
+          <tr>
+            <th className="text-left">구분</th>
+            <th>실적</th>
+          </tr>
+        </thead>
+        <tbody className="text-center">
+          <tr>
+            <td className="text-left font-sans font-medium text-inktext">태평염전</td>
+            <td className="text-brine">{won(report.page2.actual)}</td>
+          </tr>
+        </tbody>
+      </Table>
+    </div>
+  );
+}
+
 function RangePage1({ report }: { report: RangeActualsReport }) {
   return (
-    <Table title="■ 기간 매출실적 [단위: 원]">
-      <thead>
-        <tr>
-          <th className="text-left">구분</th>
-          <th>실적</th>
-        </tr>
-      </thead>
-      <tbody className="text-center">
-        {report.page1.map((c) => (
-          <tr key={c.corpCode}>
-            <td className="text-left font-sans font-medium text-inktext">{c.corpName}</td>
-            <td className={(c.actual ?? 0) < 0 ? "text-crimsond" : "text-brine"}>{won(c.actual)}</td>
+    <div className="space-y-4">
+      <YeomjeonBasis through={report.yeomjeonThrough} end={report.rangeEnd} />
+      <Table title="■ 기간 매출실적 [단위: 원]">
+        <thead>
+          <tr>
+            <th className="text-left">구분</th>
+            <th>실적</th>
           </tr>
-        ))}
-      </tbody>
-    </Table>
+        </thead>
+        <tbody className="text-center">
+          {report.page1.map((c) => (
+            <tr key={c.corpCode}>
+              <td className="text-left font-sans font-medium text-inktext">{c.corpName}</td>
+              <td className={(c.actual ?? 0) < 0 ? "text-crimsond" : "text-brine"}>{won(c.actual)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </div>
   );
 }
 
