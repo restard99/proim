@@ -1,5 +1,6 @@
 import "server-only";
 import { yerpQuery } from "./client";
+import { customerSearchClause, getOpeningBalances } from "./opening-balance";
 import { sortByPriorityCustomer } from "./customer-sort";
 import type { YerpCorpCode } from "./corps";
 
@@ -32,8 +33,16 @@ export async function getCollectionsByCustomer(params: {
   endDate: string;
   search?: string;
 }): Promise<CustomerCollection[]> {
-  const searchClause = params.search ? "AND g.CUST_NM LIKE @search" : "";
+  const searchClause = params.search ? customerSearchClause("g") : "";
   const searchParams = params.search ? { search: `%${params.search}%` } : {};
+
+  const opening = await getOpeningBalances({
+    corpCode: params.corpCode,
+    accountCodes: AR_ACCOUNT_PREFIXES,
+    startDate: params.startDate,
+    endDate: params.endDate,
+    search: params.search,
+  });
 
   const [beginRows, periodRows] = await Promise.all([
     yerpQuery<{ CUST_CD: string | null; CUST_NM: string | null; BEGIN_BAL: number | null }>(
@@ -43,12 +52,12 @@ export async function getCollectionsByCustomer(params: {
       FROM SHUSER.AC_GNR_SLIP_T g
       WHERE g.CORP_CODE = @corpCode
         AND ${arAccountClause("g")}
-        AND g.SLIP_DT < @startDate
+        AND g.SLIP_DT >= @slipsFrom AND g.SLIP_DT < @startDate
         AND g.CUST_CD IS NOT NULL AND g.CUST_CD <> ''
         ${searchClause}
       GROUP BY g.CUST_CD
       `,
-      { corpCode: params.corpCode, startDate: params.startDate, ...arAccountParams(), ...searchParams },
+      { corpCode: params.corpCode, startDate: params.startDate, slipsFrom: opening.slipsFrom, ...arAccountParams(), ...searchParams },
     ),
     yerpQuery<{ CUST_CD: string | null; CUST_NM: string | null; DEBIT: number | null; RECEIPT: number | null }>(
       `
@@ -74,8 +83,13 @@ export async function getCollectionsByCustomer(params: {
   ]);
 
   const beginMap = new Map<string, { name: string; beginBalance: number }>();
+  for (const [code, o] of opening.byCustomer) beginMap.set(code, { name: o.name, beginBalance: o.amount });
   for (const r of beginRows) {
-    if (r.CUST_CD) beginMap.set(r.CUST_CD, { name: r.CUST_NM ?? r.CUST_CD, beginBalance: Number(r.BEGIN_BAL ?? 0) });
+    if (!r.CUST_CD) continue;
+    beginMap.set(r.CUST_CD, {
+      name: r.CUST_NM ?? r.CUST_CD,
+      beginBalance: (opening.byCustomer.get(r.CUST_CD)?.amount ?? 0) + Number(r.BEGIN_BAL ?? 0),
+    });
   }
   const periodMap = new Map<string, { name: string; debit: number; receipt: number }>();
   for (const r of periodRows) {
@@ -134,6 +148,14 @@ export async function getCustomerLedger(params: {
   startDate: string;
   endDate: string;
 }): Promise<CustomerLedger> {
+  const opening = await getOpeningBalances({
+    corpCode: params.corpCode,
+    accountCodes: AR_ACCOUNT_PREFIXES,
+    startDate: params.startDate,
+    endDate: params.endDate,
+    customerCode: params.customerCode,
+  });
+
   const [beginRows, txRows] = await Promise.all([
     yerpQuery<{ CUST_NM: string | null; BEGIN_BAL: number | null }>(
       `
@@ -142,12 +164,13 @@ export async function getCustomerLedger(params: {
       FROM SHUSER.AC_GNR_SLIP_T g
       WHERE g.CORP_CODE = @corpCode AND g.CUST_CD = @custCode
         AND ${arAccountClause("g")}
-        AND g.SLIP_DT < @startDate
+        AND g.SLIP_DT >= @slipsFrom AND g.SLIP_DT < @startDate
       `,
       {
         corpCode: params.corpCode,
         custCode: params.customerCode,
         startDate: params.startDate,
+        slipsFrom: opening.slipsFrom,
         ...arAccountParams(),
       },
     ),
@@ -184,8 +207,9 @@ export async function getCustomerLedger(params: {
     ),
   ]);
 
-  const beginBalance = Number(beginRows[0]?.BEGIN_BAL ?? 0);
-  const customerName = beginRows[0]?.CUST_NM ?? txRows[0]?.CUST_NM ?? params.customerCode;
+  const openingBalance = opening.byCustomer.get(params.customerCode);
+  const beginBalance = (openingBalance?.amount ?? 0) + Number(beginRows[0]?.BEGIN_BAL ?? 0);
+  const customerName = beginRows[0]?.CUST_NM ?? txRows[0]?.CUST_NM ?? openingBalance?.name ?? params.customerCode;
 
   let running = beginBalance;
   const entries: CollectionLedgerEntry[] = txRows.map((r) => {

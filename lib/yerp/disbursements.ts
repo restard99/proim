@@ -1,5 +1,6 @@
 import "server-only";
 import { yerpQuery } from "./client";
+import { customerSearchClause, getOpeningBalances } from "./opening-balance";
 import type { YerpCorpCode } from "./corps";
 
 export type DisbursementCorpCode = YerpCorpCode;
@@ -34,8 +35,16 @@ export async function getDisbursementsByVendor(params: {
   endDate: string;
   search?: string;
 }): Promise<VendorDisbursement[]> {
-  const searchClause = params.search ? "AND g.CUST_NM LIKE @search" : "";
+  const searchClause = params.search ? customerSearchClause("g") : "";
   const searchParams = params.search ? { search: `%${params.search}%` } : {};
+
+  const opening = await getOpeningBalances({
+    corpCode: params.corpCode,
+    accountCodes: AP_ACCOUNT_CODES,
+    startDate: params.startDate,
+    endDate: params.endDate,
+    search: params.search,
+  });
 
   const [beginRows, periodRows] = await Promise.all([
     yerpQuery<{ CUST_CD: string | null; CUST_NM: string | null; BEGIN_BAL: number | null }>(
@@ -45,12 +54,12 @@ export async function getDisbursementsByVendor(params: {
       FROM SHUSER.AC_GNR_SLIP_T g
       WHERE g.CORP_CODE = @corpCode
         AND ${apAccountClause("g")}
-        AND g.SLIP_DT < @startDate
+        AND g.SLIP_DT >= @slipsFrom AND g.SLIP_DT < @startDate
         AND g.CUST_CD IS NOT NULL AND g.CUST_CD <> ''
         ${searchClause}
       GROUP BY g.CUST_CD
       `,
-      { corpCode: params.corpCode, startDate: params.startDate, ...apAccountParams(), ...searchParams },
+      { corpCode: params.corpCode, startDate: params.startDate, slipsFrom: opening.slipsFrom, ...apAccountParams(), ...searchParams },
     ),
     yerpQuery<{ CUST_CD: string | null; CUST_NM: string | null; PURCHASE: number | null; PAYMENT: number | null }>(
       `
@@ -76,8 +85,13 @@ export async function getDisbursementsByVendor(params: {
   ]);
 
   const beginMap = new Map<string, { name: string; beginBalance: number }>();
+  for (const [code, o] of opening.byCustomer) beginMap.set(code, { name: o.name, beginBalance: o.amount });
   for (const r of beginRows) {
-    if (r.CUST_CD) beginMap.set(r.CUST_CD, { name: r.CUST_NM ?? r.CUST_CD, beginBalance: Number(r.BEGIN_BAL ?? 0) });
+    if (!r.CUST_CD) continue;
+    beginMap.set(r.CUST_CD, {
+      name: r.CUST_NM ?? r.CUST_CD,
+      beginBalance: (opening.byCustomer.get(r.CUST_CD)?.amount ?? 0) + Number(r.BEGIN_BAL ?? 0),
+    });
   }
   const periodMap = new Map<string, { name: string; purchase: number; payment: number }>();
   for (const r of periodRows) {
@@ -136,6 +150,14 @@ export async function getVendorLedger(params: {
   startDate: string;
   endDate: string;
 }): Promise<VendorLedger> {
+  const opening = await getOpeningBalances({
+    corpCode: params.corpCode,
+    accountCodes: AP_ACCOUNT_CODES,
+    startDate: params.startDate,
+    endDate: params.endDate,
+    customerCode: params.vendorCode,
+  });
+
   const [beginRows, txRows] = await Promise.all([
     yerpQuery<{ CUST_NM: string | null; BEGIN_BAL: number | null }>(
       `
@@ -144,12 +166,13 @@ export async function getVendorLedger(params: {
       FROM SHUSER.AC_GNR_SLIP_T g
       WHERE g.CORP_CODE = @corpCode AND g.CUST_CD = @vendorCode
         AND ${apAccountClause("g")}
-        AND g.SLIP_DT < @startDate
+        AND g.SLIP_DT >= @slipsFrom AND g.SLIP_DT < @startDate
       `,
       {
         corpCode: params.corpCode,
         vendorCode: params.vendorCode,
         startDate: params.startDate,
+        slipsFrom: opening.slipsFrom,
         ...apAccountParams(),
       },
     ),
@@ -186,8 +209,9 @@ export async function getVendorLedger(params: {
     ),
   ]);
 
-  const beginBalance = Number(beginRows[0]?.BEGIN_BAL ?? 0);
-  const vendorName = beginRows[0]?.CUST_NM ?? txRows[0]?.CUST_NM ?? params.vendorCode;
+  const openingBalance = opening.byCustomer.get(params.vendorCode);
+  const beginBalance = (openingBalance?.amount ?? 0) + Number(beginRows[0]?.BEGIN_BAL ?? 0);
+  const vendorName = beginRows[0]?.CUST_NM ?? txRows[0]?.CUST_NM ?? openingBalance?.name ?? params.vendorCode;
 
   let running = beginBalance;
   const entries: DisbursementLedgerEntry[] = txRows.map((r) => {
@@ -222,7 +246,7 @@ export async function getAllVendorLedgerEntries(params: {
   search?: string;
   vendors: { vendorCode: string; vendorName: string; beginBalance: number }[];
 }): Promise<VendorLedger[]> {
-  const searchClause = params.search ? "AND g.CUST_NM LIKE @search" : "";
+  const searchClause = params.search ? customerSearchClause("g") : "";
   const searchParams = params.search ? { search: `%${params.search}%` } : {};
 
   const txRows = await yerpQuery<{
